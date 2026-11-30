@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+const supabaseClient = readFileSync(new URL("../src/lib/supabase.js", import.meta.url), "utf8");
+const envExample = readFileSync(new URL("../.env.example", import.meta.url), "utf8");
+
+function component(name) {
+  const start = app.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `Missing component: ${name}`);
+  const end = app.indexOf("\nfunction ", start + 10);
+  return app.slice(start, end === -1 ? app.length : end);
+}
+
+const dashboard = component("AdminDashboard");
+for (const role of ["sport_admin", "super_admin", "coach", "team_manager", "shop_admin"]) {
+  assert.ok(dashboard.includes(`roles.includes("${role}")`) || dashboard.includes(`"${role}"`), `Dashboard role missing: ${role}`);
+}
+assert.match(dashboard, /const allowed=sportAdmin\|\|coach\|\|shopAdmin\|\|teamManager;/);
+
+const teamSeasons = component("AdminTeamSeasons");
+assert.match(teamSeasons, /const allowed=!!user\?\.id && roles\.some\(r=>\["super_admin","sport_admin","coach","team_manager"\]\.includes\(r\)\);/);
+assert.match(teamSeasons, /if\(!allowed\)return/);
+
+const rosters = component("AdminRosters");
+assert.match(rosters, /from\("sport_admin_assignments"\)/, "Roster team selector must load assignment scope");
+assert.match(rosters, /assignment_role/);
+assert.match(rosters, /starts_on/);
+assert.match(rosters, /ends_on/);
+assert.match(rosters, /roles\.includes\("super_admin"\)/, "Super admins retain global roster access");
+assert.match(rosters, /if\(!allowed\)return/);
+
+const declaredRoutes = new Set([...app.matchAll(/<Route path="([^"]+)"/g)].map(match => match[1]));
+const dashboardLinks = [...dashboard.matchAll(/to:"(\/admin\/[^"]+)"/g)].map(match => match[1]);
+assert.ok(dashboardLinks.length > 0, "Dashboard should expose admin modules");
+const missingRoutes = [...new Set(dashboardLinks)].filter(path => !declaredRoutes.has(path));
+assert.deepEqual(missingRoutes, [], "Every dashboard module link must have a matching route");
+
+for (const [label, source] of [["Supabase client", supabaseClient], [".env.example", envExample]]) {
+  assert.doesNotMatch(source, /SERVICE_ROLE|YOCO_SECRET|TICKET_SIGNING_KEY/i, `${label} must not contain server-side secrets`);
+}
+
+console.log(`Admin access checks passed: ${new Set(dashboardLinks).size} dashboard routes, team assignment scoping, role gates and browser-secret guard.`);

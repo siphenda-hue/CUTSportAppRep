@@ -1110,7 +1110,7 @@ function AdminTeamSeasons({roles=[],user}) {
  const [announcementTitle,setAnnouncementTitle]=useState("Our squad is set!"),[announcementMessage,setAnnouncementMessage]=useState("Congratulations to every athlete selected to represent CUT Sport. We look forward to seeing you represent The Blues with pride.");
  const [socialPlatform,setSocialPlatform]=useState("Instagram"),[socialFormat,setSocialFormat]=useState("Post"),[socialDate,setSocialDate]=useState(localDateKey()),[socialTime,setSocialTime]=useState("18:00"),[socialIdea,setSocialIdea]=useState(""),[socialCaption,setSocialCaption]=useState(""),[socialPlan,setSocialPlan]=useState([]),[socialLoading,setSocialLoading]=useState(false),[socialSaving,setSocialSaving]=useState(false),[socialAssets,setSocialAssets]=useState([]),[socialAssetId,setSocialAssetId]=useState("");
  const superAdmin=roles.includes("super_admin"),sportAdmin=roles.includes("sport_admin"),canReview=superAdmin||sportAdmin;
- const allowed=!!user?.id;
+ const allowed=!!user?.id && roles.some(r=>["super_admin","sport_admin","coach","team_manager"].includes(r));
  async function loadTeams(){
   if(!supabase||!allowed)return;
   const [t,a]=await Promise.all([
@@ -3496,8 +3496,26 @@ function AdminRosters({roles,user}) {
   if(!supabase||!allowed)return;
   const {data,error}=await supabase.from("teams").select("id,name,sport_id,category,season,coach_name,sports(name)").eq("is_active",true).order("name");
   if(error){setError(error.message);return}
-  setTeams(data||[]);
-  if(!selectedTeam&&data?.length)setSelectedTeam(data[0].id);
+  const allTeams=data||[];
+  if(roles.includes("super_admin")){
+   setTeams(allTeams);
+   setSelectedTeam(current=>allTeams.some(team=>team.id===current)?current:(allTeams[0]?.id||""));
+   return;
+  }
+  if(!user?.id){setTeams([]);setSelectedTeam("");return;}
+  const {data:assignments,error:assignmentError}=await supabase.from("sport_admin_assignments")
+   .select("sport_id,team_id,assignment_role,starts_on,ends_on")
+   .eq("admin_profile_id",user.id).eq("is_active",true);
+  if(assignmentError){setTeams([]);setSelectedTeam("");setError(assignmentError.message);return;}
+  const today=localDateKey();
+  const visible=allTeams.filter(team=>(assignments||[]).some(assignment=>{
+   const dateActive=(!assignment.starts_on||assignment.starts_on<=today)&&(!assignment.ends_on||assignment.ends_on>=today);
+   const sportScope=roles.includes("sport_admin")&&assignment.assignment_role==="sport_admin"&&assignment.sport_id===team.sport_id&&(!assignment.team_id||assignment.team_id===team.id);
+   const teamScope=assignment.team_id===team.id&&["coach","team_manager"].includes(assignment.assignment_role);
+   return dateActive&&(sportScope||teamScope);
+  }));
+  setTeams(visible);
+  setSelectedTeam(current=>visible.some(team=>team.id===current)?current:(visible[0]?.id||""));
  }
  async function loadRoster(teamId=selectedTeam){
   if(!supabase||!teamId){setMembers([]);return}

@@ -24,5 +24,7 @@ jobs:
         run: npm ci
       - name: Audit migration filenames
         run: node scripts/check-migration-filenames.mjs
+      - name: Verify admin access boundaries
+        run: node scripts/check-admin-access.mjs
       - name: Build frontend
         run: npx vite build
