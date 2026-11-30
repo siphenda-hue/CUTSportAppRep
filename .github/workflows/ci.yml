@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Report dependency vulnerabilities
+        run: node scripts/report-dependency-audit.mjs
       - name: Audit migration filenames
         run: node scripts/check-migration-filenames.mjs
       - name: Verify admin access boundaries
