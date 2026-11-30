@@ -1,0 +1,35 @@
+name: CUT Sport dependency refresh
+on:
+  push:
+    branches: [App]
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh patched compatible dependencies
+        run: npm install --save-exact react-router-dom@6.30.6 vite@6.4.6 --no-audit --no-fund
+      - name: Verify locked installation
+        run: npm ci --no-audit --no-fund
+      - name: Verify admin access boundaries
+        run: node scripts/check-admin-access.mjs
+      - name: Build frontend
+        run: npx vite build
+      - name: Report remaining dependency vulnerabilities
+        run: node scripts/report-dependency-audit.mjs
+      - name: Upload reviewed package manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: cut-sport-updated-dependency-lock
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 1
