@@ -3762,10 +3762,10 @@ function AdminPlayerProfiles({roles=[],user}) {
 }
 
 function AdminAthletes({roles,user}) {
- const roleAllowed=roles.some(r=>["sport_admin","super_admin","coach"].includes(r));
- const [hasTeamManagerAccess,setHasTeamManagerAccess]=useState(false),[staffAssignments,setStaffAssignments]=useState([]);
- const allowed=roleAllowed||hasTeamManagerAccess;
  const superAdmin=roles.includes("super_admin");
+ const [hasStaffAssignmentAccess,setHasStaffAssignmentAccess]=useState(false),[staffAssignments,setStaffAssignments]=useState([]);
+ const allowed=superAdmin||hasStaffAssignmentAccess;
+ const today=localDateKey();
  const [sports,setSports]=useState([]),[teams,setTeams]=useState([]),[items,setItems]=useState([]),[profiles,setProfiles]=useState([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[editing,setEditing]=useState(null);
  const [membershipAthlete,setMembershipAthlete]=useState(null),[memberships,setMemberships]=useState([]),[membershipTeam,setMembershipTeam]=useState(""),[membershipPosition,setMembershipPosition]=useState(""),[membershipNumber,setMembershipNumber]=useState(""),[membershipBusy,setMembershipBusy]=useState(false),[membershipError,setMembershipError]=useState("");
@@ -3783,12 +3783,11 @@ function AdminAthletes({roles,user}) {
   ]);
   const failure=s.error||t.error||a.error||p.error||staff.error;
   if(failure)setError(failure.message);
-  else{setSports(s.data||[]);setTeams(t.data||[]);setItems(a.data||[]);setProfiles(p.data||[]);setStaffAssignments(staff.data||[]);setHasTeamManagerAccess((staff.data||[]).some(x=>["team_manager","coach"].includes(x.assignment_role)));}
+  else{setSports(s.data||[]);setTeams(t.data||[]);setItems(a.data||[]);setProfiles(p.data||[]);setStaffAssignments(staff.data||[]);setHasStaffAssignmentAccess((staff.data||[]).some(x=>["sport_admin","team_manager","coach"].includes(x.assignment_role)&&(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today)));}
  }
  useEffect(()=>{load()},[user?.id,roles.join("|")]);
- const today=localDateKey();
- const manageableTeams=teams.filter(t=>superAdmin||staffAssignments.some(a=>a.is_active&&(!a.starts_on||a.starts_on<=today)&&(!a.ends_on||a.ends_on>=today)&&((a.assignment_role==="sport_admin"&&a.sport_id===t.sport_id&&(!a.team_id||a.team_id===t.id))||(["coach","team_manager"].includes(a.assignment_role)&&a.team_id===t.id))));
- const availableTeams=teams.filter(t=>!form.sport_id||t.sport_id===form.sport_id);
+ const manageableTeams=teams.filter(t=>superAdmin||staffAssignments.some(a=>a.is_active&&(!a.starts_on||a.starts_on<=today)&&(!a.ends_on||a.ends_on>=today)&&((a.assignment_role==="sport_admin"&&a.sport_id===t.sport_id&&!a.team_id)||(["coach","team_manager"].includes(a.assignment_role)&&a.team_id===t.id))));
+ const availableTeams=manageableTeams.filter(t=>!form.sport_id||t.sport_id===form.sport_id);
  async function handlePlayerQrScan(decoded){
   setScanError("");setScanNotice("");
   const match=String(decoded||"").trim().match(/^CUTPLAYER:([0-9a-f-]{36})$/i);

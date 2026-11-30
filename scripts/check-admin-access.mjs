@@ -23,6 +23,12 @@ assert.match(teamSeasons, /const allowed=!!user\?\.id && roles\.some\(r=>\["supe
 assert.match(teamSeasons, /if\(!allowed\)return/);
 assert.match(teamSeasons, /x\.assignment_role==="sport_admin"&&x\.sport_id===team\.sport_id&&!x\.team_id/);
 
+const athletes = component("AdminAthletes");
+assert.match(athletes, /const allowed=superAdmin\\|\\|hasStaffAssignmentAccess;/);
+assert.match(athletes, /setHasStaffAssignmentAccess\\(\\(staff\\.data\\|\\|\\[\\]\\)\\.some\\(x=>\\["sport_admin","team_manager","coach"\\]\\.includes\\(x\\.assignment_role\\)&&\\(!x\\.starts_on\\|\\|x\\.starts_on<=today\\)&&\\(!x\\.ends_on\\|\\|x\\.ends_on>=today\\)\\)\\);/);
+assert.match(athletes, /a\\.assignment_role==="sport_admin"&&a\\.sport_id===t\\.sport_id&&!a\\.team_id/);
+assert.match(athletes, /const availableTeams=manageableTeams\\.filter/);
+
 const rosters = component("AdminRosters");
 assert.match(rosters, /from\("sport_admin_assignments"\)/, "Roster team selector must load assignment scope");
 assert.match(rosters, /assignment_role/);
