@@ -24,10 +24,10 @@ assert.match(teamSeasons, /if\(!allowed\)return/);
 assert.match(teamSeasons, /x\.assignment_role==="sport_admin"&&x\.sport_id===team\.sport_id&&!x\.team_id/);
 
 const athletes = component("AdminAthletes");
-assert.match(athletes, /const allowed=superAdmin\\|\\|hasStaffAssignmentAccess;/);
-assert.match(athletes, /setHasStaffAssignmentAccess\\(\\(staff\\.data\\|\\|\\[\\]\\)\\.some\\(x=>\\["sport_admin","team_manager","coach"\\]\\.includes\\(x\\.assignment_role\\)&&\\(!x\\.starts_on\\|\\|x\\.starts_on<=today\\)&&\\(!x\\.ends_on\\|\\|x\\.ends_on>=today\\)\\)\\);/);
-assert.match(athletes, /a\\.assignment_role==="sport_admin"&&a\\.sport_id===t\\.sport_id&&!a\\.team_id/);
-assert.match(athletes, /const availableTeams=manageableTeams\\.filter/);
+assert.ok(athletes.includes("const allowed=superAdmin||hasStaffAssignmentAccess;"));
+assert.ok(athletes.includes('setHasStaffAssignmentAccess((staff.data||[]).some(x=>["sport_admin","team_manager","coach"].includes(x.assignment_role)&&(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today)));'));
+assert.ok(athletes.includes('a.assignment_role==="sport_admin"&&a.sport_id===t.sport_id&&!a.team_id'));
+assert.ok(athletes.includes("const availableTeams=manageableTeams.filter"));
 
 const rosters = component("AdminRosters");
 assert.match(rosters, /from\("sport_admin_assignments"\)/, "Roster team selector must load assignment scope");
