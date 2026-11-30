@@ -21,10 +21,12 @@ assert.match(dashboard, /const allowed=sportAdmin\|\|coach\|\|shopAdmin\|\|teamM
 const teamSeasons = component("AdminTeamSeasons");
 assert.match(teamSeasons, /const allowed=!!user\?\.id && roles\.some\(r=>\["super_admin","sport_admin","coach","team_manager"\]\.includes\(r\)\);/);
 assert.match(teamSeasons, /if\(!allowed\)return/);
+assert.match(teamSeasons, /x\.assignment_role==="sport_admin"&&x\.sport_id===team\.sport_id&&!x\.team_id/);
 
 const rosters = component("AdminRosters");
 assert.match(rosters, /from\("sport_admin_assignments"\)/, "Roster team selector must load assignment scope");
 assert.match(rosters, /assignment_role/);
+assert.match(rosters, /assignment\.assignment_role==="sport_admin"&&assignment\.sport_id===team\.sport_id&&!assignment\.team_id/);
 assert.match(rosters, /starts_on/);
 assert.match(rosters, /ends_on/);
 assert.match(rosters, /roles\.includes\("super_admin"\)/, "Super admins retain global roster access");

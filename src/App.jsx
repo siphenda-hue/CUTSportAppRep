@@ -1119,7 +1119,7 @@ function AdminTeamSeasons({roles=[],user}) {
   ]);
   if(t.error||a.error){setError(t.error?.message||a.error?.message);return;}
   const today=localDateKey(),assignments=a.data||[];
-  const visible=superAdmin?(t.data||[]):(t.data||[]).filter(team=>assignments.some(x=>(sportAdmin&&x.sport_id===team.sport_id&&(!x.team_id||x.team_id===team.id)||x.team_id===team.id&&["coach","team_manager"].includes(x.assignment_role))&&(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today)));
+  const visible=superAdmin?(t.data||[]):(t.data||[]).filter(team=>assignments.some(x=>((sportAdmin&&x.assignment_role==="sport_admin"&&x.sport_id===team.sport_id&&!x.team_id)||(x.team_id===team.id&&["coach","team_manager"].includes(x.assignment_role)))&&(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today)));
   setTeams(visible);if(!teamId&&visible.length)setTeamId(visible[0].id);
  }
  async function loadSeasons(id=teamId){
@@ -3510,7 +3510,7 @@ function AdminRosters({roles,user}) {
   const today=localDateKey();
   const visible=allTeams.filter(team=>(assignments||[]).some(assignment=>{
    const dateActive=(!assignment.starts_on||assignment.starts_on<=today)&&(!assignment.ends_on||assignment.ends_on>=today);
-   const sportScope=roles.includes("sport_admin")&&assignment.assignment_role==="sport_admin"&&assignment.sport_id===team.sport_id&&(!assignment.team_id||assignment.team_id===team.id);
+   const sportScope=roles.includes("sport_admin")&&assignment.assignment_role==="sport_admin"&&assignment.sport_id===team.sport_id&&!assignment.team_id;
    const teamScope=assignment.team_id===team.id&&["coach","team_manager"].includes(assignment.assignment_role);
    return dateActive&&(sportScope||teamScope);
   }));
