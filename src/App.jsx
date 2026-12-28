@@ -3745,12 +3745,13 @@ function AdminPlayerProfiles({roles=[],user}) {
  async function linkStoredPhotos(){
   if(!allowed||!user?.id||!supabase||busy)return;
   setBusy(true);setError("");setNotice("");setBatchResults([]);
-  const exactNames=new Set([
-   "Alwande Sibiya","Anathi Lamane","Dimpho Totola","Hope Radebe",
-   "Keletso Khumalo","Malefetsane Matale","Merisione Mokone",
-   "Somila Xentsa","Thandeka Lefuma","Tshegofatso Makoko",
-   "Tshepiso Choeu","Zandria Bastone","Zeluleko Ntombela"
-  ].map(name=>name.toLocaleLowerCase()));
+  // Exact filename-to-profile matches are safe to link automatically.
+  // These three spelling variants were explicitly confirmed by the CUT Sport owner.
+  const approvedAliases=new Map([
+   ["boeletsang rankadi","Boeletsane Rankadi"],
+   ["job maswabathi","Job Mashwabathi"],
+   ["siseko faku","Seseko Faku"]
+  ]);
   try{
    const [listed,profilesResult]=await Promise.all([
     supabase.storage.from("player-profile-photos").list("",{limit:1000}),
@@ -3763,8 +3764,8 @@ function AdminPlayerProfiles({roles=[],user}) {
    for(const file of listed.data||[]){
     if(!file.name||file.name.startsWith(".")||! /\.jpe?g$/i.test(file.name))continue;
     const base=file.name.replace(/\.[^.]+$/,"").trim().toLocaleLowerCase();
-    if(!exactNames.has(base))continue;
-    const matches=candidates.filter(p=>String(p.full_name||"").trim().toLocaleLowerCase()===base);
+    const targetName=approvedAliases.get(base)||base;
+    const matches=candidates.filter(p=>String(p.full_name||"").trim().toLocaleLowerCase()===targetName.toLocaleLowerCase());
     if(matches.length!==1){outcomes.push({file:file.name,ok:false,message:matches.length?"Duplicate profile names; skipped for manual review.":"No exact player profile match; skipped."});continue;}
     const profile=matches[0];
     if(profile.photo_path){outcomes.push({file:file.name,ok:false,message:profile.full_name+" already has a linked photo; left unchanged."});continue;}
@@ -3774,7 +3775,7 @@ function AdminPlayerProfiles({roles=[],user}) {
    }
    const linked=outcomes.filter(x=>x.ok).length;
    setBatchResults(outcomes);
-   setNotice("Exact-name import complete: "+linked+" of 13 requested player photos linked. Only the 13 confirmed filename matches were processed; all other files were left untouched.");
+   setNotice("Storage photo matching complete: "+linked+" photo(s) linked. Exact filename matches and the 3 owner-confirmed spelling variants were processed; unmatched files, duplicate names and already-linked profiles were left untouched.");
    await load();
   }catch(err){setError(err.message||"Could not match stored photos.");}
   setBusy(false);
