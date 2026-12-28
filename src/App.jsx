@@ -3751,8 +3751,8 @@ function AdminPlayerProfiles({roles=[],user}) {
    const candidates=profilesResult.data||[];
    const outcomes=[];
    for(const file of listed.data||[]){
-    if(!file.name||file.name.startsWith(".")||! /\\.jpe?g$/i.test(file.name))continue;
-    const base=file.name.replace(/\\.[^.]+$/,"").trim().toLocaleLowerCase();
+    if(!file.name||file.name.startsWith(".")||! /\.jpe?g$/i.test(file.name))continue;
+    const base=file.name.replace(/\.[^.]+$/,"").trim().toLocaleLowerCase();
     if(!exactNames.has(base))continue;
     const matches=candidates.filter(p=>String(p.full_name||"").trim().toLocaleLowerCase()===base);
     if(matches.length!==1){outcomes.push({file:file.name,ok:false,message:matches.length?"Duplicate profile names; skipped for manual review.":"No exact player profile match; skipped."});continue;}
