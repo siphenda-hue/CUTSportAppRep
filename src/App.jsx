@@ -809,19 +809,6 @@ function PlayerDirectory({user}) {
    if(!active)return;
    if(error){setError(error.message);setPlayers([]);setBusy(false);return;}
    const publicPlayers=data||[];
-   // Current athletes are defined by selected/retained membership in an in-progress team-hub season.
-   const {data:activeSeasons,error:activeSeasonError}=await supabase.from("team_hub_seasons").select("id").eq("status","in_progress");
-   if(!active)return;
-   let currentProfileIds=new Set();
-   if(!activeSeasonError&&activeSeasons?.length){
-    const {data:currentMembers}=await supabase.from("team_hub_season_members").select("player_profile_id").in("season_id",activeSeasons.map(x=>x.id)).in("membership_status",["selected","retained"]).not("player_profile_id","is",null);
-    currentProfileIds=new Set((currentMembers||[]).map(x=>x.player_profile_id).filter(Boolean));
-   }
-   const prioritisedPlayers=[...publicPlayers].sort((a,b)=>{
-    const currentDifference=Number(currentProfileIds.has(b.id))-Number(currentProfileIds.has(a.id));
-    return currentDifference||String(a.display_name||a.full_name||"").localeCompare(String(b.display_name||b.full_name||""));
-   });
-   setPlayers(prioritisedPlayers);
    if(publicPlayers.length){
     const {data:records,error:recordsError}=await supabase.from("player_profile_records").select("player_profile_id,sport_name,team_name,season,competition_name,record_type,record_date").in("player_profile_id",publicPlayers.map(p=>p.id)).order("record_date",{ascending:false});
     if(!active)return;
@@ -839,8 +826,25 @@ function PlayerDirectory({user}) {
       if(record.record_type==="competition_statistics")item.statistics+=1;
      });
      setCareer(grouped);
+     Object.assign(careerForSort,grouped);
     }
    }
+   const latestSeasonByPlayer={};
+   Object.entries(careerForSort).forEach(([playerId,details])=>{
+    const years=(details.seasons||[]).map(value=>Number(String(value).match(/\d{4}/)?.[0]||0)).filter(Boolean);
+    latestSeasonByPlayer[playerId]=years.length?Math.max(...years):0;
+   });
+   const prioritisedPlayers=[...publicPlayers].sort((a,b)=>{
+    const aHasPhoto=Boolean(a.photo_path&&a.photo_approved_at);
+    const bHasPhoto=Boolean(b.photo_path&&b.photo_approved_at);
+    if(aHasPhoto!==bHasPhoto)return Number(bHasPhoto)-Number(aHasPhoto);
+    const aName=String(a.display_name||a.full_name||"");
+    const bName=String(b.display_name||b.full_name||"");
+    if(aHasPhoto&&bHasPhoto)return aName.localeCompare(bName,undefined,{sensitivity:"base"});
+    const yearDifference=(latestSeasonByPlayer[b.id]||0)-(latestSeasonByPlayer[a.id]||0);
+    return yearDifference||aName.localeCompare(bName,undefined,{sensitivity:"base"});
+   });
+   setPlayers(prioritisedPlayers);
    setBusy(false);
   }
   load();return()=>{active=false};
