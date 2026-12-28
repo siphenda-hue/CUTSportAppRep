@@ -3769,9 +3769,9 @@ function AdminPlayerProfiles({roles=[],user}) {
     if(matches.length!==1){outcomes.push({file:file.name,ok:false,message:matches.length?"Duplicate profile names; skipped for manual review.":"No exact player profile match; skipped."});continue;}
     const profile=matches[0];
     if(profile.photo_path){outcomes.push({file:file.name,ok:false,message:profile.full_name+" already has a linked photo; left unchanged."});continue;}
-    const saved=await supabase.from("player_profiles").update({photo_path:file.name,photo_approved_at:new Date().toISOString(),photo_approved_by:user.id,updated_at:new Date().toISOString()}).eq("id",profile.id).is("photo_path",null).select("id").maybeSingle();
-    if(saved.error||!saved.data){outcomes.push({file:file.name,ok:false,message:saved.error?.message||"Profile link was not confirmed."});continue;}
-    outcomes.push({file:file.name,ok:true,message:profile.full_name+" — linked and approved."});
+    const saved=await supabase.from("player_profiles").update({photo_path:file.name,updated_at:new Date().toISOString()}).eq("id",profile.id).is("photo_path",null).select("id,photo_path").maybeSingle();
+    if(saved.error||!saved.data||saved.data.photo_path!==file.name){outcomes.push({file:file.name,ok:false,message:saved.error?.message||"Profile link was not confirmed by a read-back."});continue;}
+    outcomes.push({file:file.name,ok:true,message:profile.full_name+" — linked; photo approval remains pending."});
    }
    const linked=outcomes.filter(x=>x.ok).length;
    setBatchResults(outcomes);
@@ -3819,6 +3819,7 @@ function AdminPlayerProfiles({roles=[],user}) {
    <h2>Link photos already in Storage</h2>
    <p className="muted">Match existing files in the player photo bucket to existing profiles by exact filename and full-name match. Duplicate names, unmatched files and profiles that already have a photo are skipped.</p>
    <button className="button primary" type="button" disabled={busy} onClick={linkStoredPhotos}>{busy?"Matching…":"Link exact-name stored photos"}</button>
+   {batchResults.length>0&&<div style={{display:"grid",gap:8,marginTop:14}}>{batchResults.map((r,i)=><p key={r.file+i} className={r.ok?"form-success":"form-error"}><b>{r.file}</b> — {r.message}</p>)}</div>}
   </section>
   <section className="panel" style={{padding:18,marginBottom:20}}>
    <h2>Bulk photo import</h2>
