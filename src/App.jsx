@@ -199,6 +199,15 @@ function MyTeam({user,roles=[]}) {
 }
 function NotFound() { return <><Header title="Page not found" back/><main className="page"><div className="page-intro"><span className="eyebrow">CUT SPORT · THE BLUES</span><h1>We couldn't find that page.</h1><p>The link may have moved, or the address may be incorrect. Your CUT Sport journey is still here.</p></div><div className="review-actions"><Link className="btn primary" to="/">Back to home</Link><Link className="btn secondary" to="/sport">Explore sport</Link><Link className="btn secondary" to="/calendar">Open calendar</Link></div></main></>; }
 function Home({sports,products,fixtures,articles,events,sponsors,user,dataLoading}) {
+ const [heroPhoto,setHeroPhoto]=useState("");
+ useEffect(()=>{
+  let active=true;
+  if(!supabase)return;
+  supabase.functions.invoke("cut-sport-home-hero").then(({data,error})=>{
+   if(active&&!error&&data?.url)setHeroPhoto(data.url);
+  });
+  return()=>{active=false;};
+ },[]);
  const now=Date.now();
  const upcoming=fixtures.filter(x=>x.status==='live'||(x.status==='scheduled'&&x.starts_at&&new Date(x.starts_at).getTime()>=now)).sort((a,b)=>new Date(a.starts_at||'9999-12-31')-new Date(b.starts_at||'9999-12-31'));
  const recentResults=fixtures.filter(x=>x.status==='completed').sort((a,b)=>new Date(b.starts_at||0)-new Date(a.starts_at||0)).slice(0,2);
@@ -209,7 +218,7 @@ function Home({sports,products,fixtures,articles,events,sponsors,user,dataLoadin
  const sportIcons=[Trophy,Users,CalendarDays,ClipboardList,Newspaper,Handshake];
  return <><Header/><main className="page home-matchday">
   <section className="home-match-hero" aria-labelledby="home-match-title">
-   <div className="home-hero-photo-slot"><span className="home-photo-tag">CUT SPORT · MATCH DAY</span><span className="home-photo-request">Approved CUT Sport action photography</span></div>
+   <div className="home-hero-photo-slot" style={heroPhoto?{backgroundImage:`url("${heroPhoto}")`,backgroundSize:"cover",backgroundPosition:"center 35%"}:undefined}><span className="home-photo-tag">CUT SPORT · MATCH DAY</span>{!heroPhoto&&<span className="home-photo-request">CUT Sport · Match Day</span>}</div>
    <div className="home-hero-copy"><span className="eyebrow">THE BLUES <i/> MATCH DAY</span><h1 id="home-match-title">ONE UNIVERSITY<br/><em>ONE TEAM</em><br/>ONE BLUE.</h1><p>Every athlete. Every story. Every moment.</p><Link className="btn home-hero-btn" to="/sport">Follow the action <ChevronRight size={18}/></Link></div>
    <div className="home-speed-stripes" aria-hidden="true"><i/><i/><i/></div>
   </section>
