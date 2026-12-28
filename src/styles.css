@@ -482,3 +482,51 @@ body{background:var(--cut-cream);color:var(--ink)}
  .player-performance-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.admin-module{transition:none}.admin-module:hover{transform:none}}
+
+
+/* CUT Sport typography refinement — editorial, readable and brand-blue */
+:root{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#17365F;
+  --blue:#1F5FBF;
+  --cut-blue:#1F5FBF;
+  --cut-highlight-blue:#2E73D2;
+  --navy:#12345B;
+  --ink:#17365F;
+  --muted:#647995;
+}
+body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.page h1,.page-intro h1,.hero h1,.section-head h2{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  letter-spacing:-.035em;
+}
+.player-directory-card{
+  border-color:rgba(31,95,191,.16);
+  box-shadow:0 5px 16px rgba(20,61,112,.045);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.player-directory-card:active{transform:scale(.99)}
+.player-directory-copy b{
+  color:#1F5FBF;
+  font-size:15px;
+  line-height:1.25;
+  font-weight:750;
+  letter-spacing:-.015em;
+}
+.player-directory-copy small,.player-directory-card small{color:#647995}
+.player-directory-meta{color:#2E73D2;font-size:11px;font-weight:650}
+.player-directory-seasons,.player-directory-records{color:#71839A}
+.player-directory-avatar,.player-profile-avatar{
+  background:linear-gradient(145deg,#1F5FBF,#2E73D2);
+  box-shadow:0 3px 10px rgba(31,95,191,.18);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.player-profile-hero{
+  background:linear-gradient(125deg,#12345B 0%,#1F5FBF 72%,#2E73D2 100%);
+}
+.player-profile-hero h1,.player-profile-hero h2{letter-spacing:-.025em}
+.player-search{color:#1F5FBF}
+.player-search input:focus{
+  outline:3px solid rgba(46,115,210,.16);
+  border-color:#2E73D2;
+}
