@@ -809,6 +809,7 @@ function PlayerDirectory({user}) {
    if(!active)return;
    if(error){setError(error.message);setPlayers([]);setBusy(false);return;}
    const publicPlayers=data||[];
+   const careerForSort={};
    if(publicPlayers.length){
     const {data:records,error:recordsError}=await supabase.from("player_profile_records").select("player_profile_id,sport_name,team_name,season,competition_name,record_type,record_date").in("player_profile_id",publicPlayers.map(p=>p.id)).order("record_date",{ascending:false});
     if(!active)return;
@@ -3731,6 +3732,36 @@ function AdminPlayerProfiles({roles=[],user}) {
   }catch(err){setError(err.message||"Could not save this player profile.");}
   setBusy(false);
  }
+ async function linkStoredPhotos(){
+  if(!allowed||!user?.id||!supabase||busy)return;
+  setBusy(true);setError("");setNotice("");setBatchResults([]);
+  try{
+   const [listed,profilesResult]=await Promise.all([
+    supabase.storage.from("player-profile-photos").list("",{limit:1000}),
+    supabase.from("player_profiles").select("id,full_name,photo_path").limit(1000)
+   ]);
+   if(listed.error)throw new Error(listed.error.message);
+   if(profilesResult.error)throw new Error(profilesResult.error.message);
+   const candidates=profilesResult.data||[];
+   const outcomes=[];
+   for(const file of listed.data||[]){
+    if(!file.name||file.name.startsWith(".")||! /\.(jpe?g|png|webp)$/i.test(file.name))continue;
+    const base=file.name.replace(/\.[^.]+$/,"").trim().toLocaleLowerCase();
+    const matches=candidates.filter(p=>String(p.full_name||"").trim().toLocaleLowerCase()===base);
+    if(matches.length!==1){if(matches.length>1)outcomes.push({file:file.name,ok:false,message:"Duplicate profile names; skipped for manual review."});continue;}
+    const profile=matches[0];
+    if(profile.photo_path){outcomes.push({file:file.name,ok:false,message:profile.full_name+" already has a linked photo; left unchanged."});continue;}
+    const saved=await supabase.from("player_profiles").update({photo_path:file.name,photo_approved_at:new Date().toISOString(),photo_approved_by:user.id,updated_at:new Date().toISOString()}).eq("id",profile.id).is("photo_path",null).select("id").maybeSingle();
+    if(saved.error||!saved.data){outcomes.push({file:file.name,ok:false,message:saved.error?.message||"Profile link was not confirmed."});continue;}
+    outcomes.push({file:file.name,ok:true,message:profile.full_name+" — linked and approved."});
+   }
+   const linked=outcomes.filter(x=>x.ok).length;
+   setBatchResults(outcomes);
+   setNotice("Storage photo matching complete: "+linked+" exact-name profile photo(s) linked. Unmatched and duplicate names were left untouched.");
+   await load();
+  }catch(err){setError(err.message||"Could not match stored photos.");}
+  setBusy(false);
+ }
  async function saveBatch(){
   if(!allowed||!user?.id||!supabase||busy||!batchFiles.length)return;
   setBusy(true);setError("");setNotice("");setBatchResults([]);
@@ -3765,6 +3796,11 @@ function AdminPlayerProfiles({roles=[],user}) {
     <small className="muted">JPG, PNG or WebP · maximum 5 MB. Existing photos are never overwritten.</small>
     <button className="button primary" type="submit" disabled={busy}>{busy?"Saving…":"Create profile / upload photo"}</button>
    </form>
+  </section>
+  <section className="panel" style={{padding:18,marginBottom:20}}>
+   <h2>Link photos already in Storage</h2>
+   <p className="muted">Match existing files in the player photo bucket to existing profiles by exact filename and full-name match. Duplicate names, unmatched files and profiles that already have a photo are skipped.</p>
+   <button className="button primary" type="button" disabled={busy} onClick={linkStoredPhotos}>{busy?"Matching…":"Link exact-name stored photos"}</button>
   </section>
   <section className="panel" style={{padding:18,marginBottom:20}}>
    <h2>Bulk photo import</h2>
