@@ -210,7 +210,7 @@ function Home({sports,products,fixtures,articles,events,sponsors,user,dataLoadin
  return <><Header/><main className="page home-matchday">
   <section className="home-match-hero" aria-labelledby="home-match-title">
    <div className="home-hero-photo-slot"><span className="home-photo-tag">CUT SPORT · MATCH DAY</span><span className="home-photo-request">Approved CUT Sport action photography</span></div>
-   <div className="home-hero-copy"><span className="eyebrow">THE BLUES <i/> MATCH DAY</span><h1 id="home-match-title">ONE CAMPUS.<br/><em>ONE BLUE.</em></h1><p>Every athlete. Every story. Every moment.</p><Link className="btn home-hero-btn" to="/sport">Follow the action <ChevronRight size={18}/></Link></div>
+   <div className="home-hero-copy"><span className="eyebrow">THE BLUES <i/> MATCH DAY</span><h1 id="home-match-title">ONE UNIVERSITY<br/><em>ONE TEAM</em><br/>ONE BLUE.</h1><p>Every athlete. Every story. Every moment.</p><Link className="btn home-hero-btn" to="/sport">Follow the action <ChevronRight size={18}/></Link></div>
    <div className="home-speed-stripes" aria-hidden="true"><i/><i/><i/></div>
   </section>
   <section className="home-match-panels" aria-label="Matchday information">
