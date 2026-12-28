@@ -3762,7 +3762,7 @@ function AdminPlayerProfiles({roles=[],user}) {
    const candidates=profilesResult.data||[];
    const outcomes=[];
    for(const file of listed.data||[]){
-    if(!file.name||file.name.startsWith(".")||! /\.jpe?g$/i.test(file.name))continue;
+    if(!file.name||file.name.startsWith(".")||!/\.(jpe?g|png|webp)$/i.test(file.name))continue;
     const base=file.name.replace(/\.[^.]+$/,"").trim().toLocaleLowerCase();
     const targetName=approvedAliases.get(base)||base;
     const matches=candidates.filter(p=>String(p.full_name||"").trim().toLocaleLowerCase()===targetName.toLocaleLowerCase());
