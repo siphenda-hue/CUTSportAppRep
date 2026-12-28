@@ -809,7 +809,19 @@ function PlayerDirectory({user}) {
    if(!active)return;
    if(error){setError(error.message);setPlayers([]);setBusy(false);return;}
    const publicPlayers=data||[];
-   setPlayers(publicPlayers);
+   // Current athletes are defined by selected/retained membership in an in-progress team-hub season.
+   const {data:activeSeasons,error:activeSeasonError}=await supabase.from("team_hub_seasons").select("id").eq("status","in_progress");
+   if(!active)return;
+   let currentProfileIds=new Set();
+   if(!activeSeasonError&&activeSeasons?.length){
+    const {data:currentMembers}=await supabase.from("team_hub_season_members").select("player_profile_id").in("season_id",activeSeasons.map(x=>x.id)).in("membership_status",["selected","retained"]).not("player_profile_id","is",null);
+    currentProfileIds=new Set((currentMembers||[]).map(x=>x.player_profile_id).filter(Boolean));
+   }
+   const prioritisedPlayers=[...publicPlayers].sort((a,b)=>{
+    const currentDifference=Number(currentProfileIds.has(b.id))-Number(currentProfileIds.has(a.id));
+    return currentDifference||String(a.display_name||a.full_name||"").localeCompare(String(b.display_name||b.full_name||""));
+   });
+   setPlayers(prioritisedPlayers);
    if(publicPlayers.length){
     const {data:records,error:recordsError}=await supabase.from("player_profile_records").select("player_profile_id,sport_name,team_name,season,competition_name,record_type,record_date").in("player_profile_id",publicPlayers.map(p=>p.id)).order("record_date",{ascending:false});
     if(!active)return;
