@@ -674,7 +674,8 @@ function CompetitionSportCard({competition,sport}) {
  const playerStats=(competition.competition_player_statistics||[]).filter(x=>isCutSportTeamName(x.team_name));
  const teamStats=(competition.competition_team_statistics||[]).filter(x=>isCutSportTeamName(x.team_name));
  const cutSquads=(competition.competition_squads||[]).filter(x=>isCutSportTeamName(x.team_name));
- if(![standings,matches,playerStats,teamStats,cutSquads].some(x=>x.length))return null;
+ const cutTeams=(competition.teams||[]).filter(x=>isCutSportTeamName(x.name));
+ if(![standings,matches,playerStats,teamStats,cutSquads,cutTeams].some(x=>x.length))return null;
  const fmtDate=value=>value?new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Johannesburg"}).format(new Date(value)):"Date to be confirmed";
  const dateRange=[competition.start_date?fmtDate(competition.start_date):null,competition.end_date?fmtDate(competition.end_date):null].filter(Boolean).join(" – ")||"Dates to be confirmed";
  const cutRows=standings.filter(row=>/\bCUT\b|Central University of Technology|Ixias/i.test(row.team_name||""));
@@ -699,6 +700,7 @@ function CompetitionSportCard({competition,sport}) {
   <header className="sport-competition-head"><div className="sport-competition-title"><span className="sport-competition-kicker">{competition.season||"Competition"} · {competition.status||"Status not published"}</span><h3><Link to={"/competitions/"+competition.id}>{competition.name}</Link></h3></div><button className="sport-save-pdf" type="button" onClick={savePdf}><FileText size={15}/><span>Save PDF</span></button></header>
   <div className="sport-competition-meta"><span><CalendarDays size={15}/>{dateRange}</span><span><MapPin size={15}/>{competition.venue||"Venue to be confirmed"}</span></div>
   {competition.description&&<p className="sport-competition-description">{competition.description}</p>}
+  {cutTeams.length>0&&<div className="sport-competition-teams"><b>Participating CUT teams</b><div>{cutTeams.map(team=><Link to={"/teams/"+team.id} key={team.id}>{team.name}</Link>)}</div></div>}
   <div className="sport-highlight-grid"><div><b>{played||"—"}</b><small>Played</small></div><div><b>{won||"—"}</b><small>Won</small></div><div className="sport-top-performer"><b>{topLabel}</b><small>Top performer</small></div></div>
   <div className="sport-summary"><p>{summary}</p>{expanded&&<p>{competition.description||"Published records include competition standings, match results and player statistics where available. Only source-backed data is displayed."}</p>}<button type="button" onClick={()=>setExpanded(v=>!v)}>{expanded?"Read less":"Read more"}</button></div>
   {competition.competition_squads?.length>0&&<CompetitionSquads squads={competition.competition_squads}/>}
