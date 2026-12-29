@@ -807,7 +807,10 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
  const uniqueCompetitionPlayers=new Map();
  competitionSquadRows.forEach(member=>{const key=member.player_profile_id||((member.player_name||"").toLowerCase()+"::"+(member.team?.name||""));if(!uniqueCompetitionPlayers.has(key))uniqueCompetitionPlayers.set(key,member)});
  const competitionCurrentMembers=[...uniqueCompetitionPlayers.values()];
- const currentMembers=teamHubMembers.length?teamHubMembers:competitionCurrentMembers;
+ const currentMembersByTeam=new Map();
+ competitionCurrentMembers.forEach(member=>currentMembersByTeam.set((member.player_profile_id||member.id)+"::"+(member.team?.name||""),member));
+ teamHubMembers.forEach(member=>currentMembersByTeam.set((member.player_profile_id||member.id)+"::"+(member.team?.name||""),member));
+ const currentMembers=[...currentMembersByTeam.values()];
  const currentSquadLabel=teamHubMembers.length?(currentOrMostRecent.some(x=>x.status==="in_progress")?"Current season squad":"Most recent season squad"):(competitionCurrentMembers.length?"Current / most recent competition squads":"Current season squad");
  const playerIdentity=row=>row.player_profile_id||row.player_profiles?.id||null;
  const displayName=row=>row.player_profiles?.display_name||row.player_profiles?.full_name||row.player_name||"CUT athlete";
