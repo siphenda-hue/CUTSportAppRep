@@ -735,7 +735,7 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
  const s=sports.find(x=>x.slug===slug);
  const currentYear=new Date().getFullYear();
  const [seasonRows,setSeasonRows]=useState([]);
- const [leaderboardStats,setLeaderboardStats]=useState([]);
+ const [leaderboardStats,setLeaderboardStats]=useState([]);\n const [competitionStatData,setCompetitionStatData]=useState([]);
  const [leaderboardAwards,setLeaderboardAwards]=useState([]);
  const [competitionHonours,setCompetitionHonours]=useState([]);
  const [hubBusy,setHubBusy]=useState(false);
@@ -746,14 +746,15 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
   let active=true;
   const load=async()=>{
    setHubBusy(true);setHubError("");
-   const [seasonResult,statsResult,awardsResult,honoursResult]=await Promise.all([
+   const [seasonResult,statsResult,awardsResult,competitionStatsResult,honoursResult]=await Promise.all([
     supabase.from("sport_season_squad_public").select("season_id,sport_id,team_id,season_label,season_status,starts_on,ends_on,team_name,team_category,member_id,membership_status,position,squad_number,player_profile_id,player_name,athlete_photo_url,approved_profile_photo_path").eq("sport_id",s.id).order("starts_on",{ascending:false,nullsFirst:false}).limit(1000),
     supabase.from("player_match_statistics").select("id,player_name,player_profile_id,match_date,metrics,competition_id,fixture_id,player_profiles(id,full_name,display_name,photo_path,photo_approved_at)").eq("sport_id",s.id).eq("approval_status","approved").gte("match_date",currentYear+"-01-01").lte("match_date",currentYear+"-12-31").not("player_profile_id","is",null).limit(3000),
     supabase.from("player_awards").select("id,player_name,player_profile_id,award_title,award_category,season,award_date,competition_id,player_profiles(id,full_name,display_name,photo_path,photo_approved_at)").eq("sport_id",s.id).eq("approval_status","approved").gte("award_date",currentYear+"-01-01").lte("award_date",currentYear+"-12-31").not("player_profile_id","is",null).limit(1500),
+    supabase.from("competition_player_statistics").select("id,competition_id,player_profile_id,player_name,team_name,squad_number,field_goals,penalty_corner_goals,penalty_stroke_goals,total_goals,source_url,source_checked_at,statistics,player_profiles(id,full_name,display_name,photo_path,photo_approved_at),competitions!inner(id,name,season,sport_id)").eq("competitions.sport_id",s.id).eq("competitions.season",String(currentYear)).not("player_profile_id","is",null).limit(1500),
     supabase.from("competition_honours").select("id,competition_id,winning_team,achievement_type,season,approval_status,competitions(name,season,sport_id)").eq("approval_status","approved").limit(500)
    ]);
    if(!active)return;
-   const failed=[seasonResult,statsResult,awardsResult,honoursResult].filter(x=>x.error);
+   const failed=[seasonResult,statsResult,awardsResult,competitionStatsResult,honoursResult].filter(x=>x.error);
    if(failed.length)setHubError("Some season or performance information could not be loaded. Please refresh to try again.");
    const groupedSeasons=new Map();
    (seasonResult.data||[]).forEach(row=>{
@@ -763,6 +764,7 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
    });
    setSeasonRows([...groupedSeasons.values()]);
    setLeaderboardStats(statsResult.data||[]);
+   setCompetitionStatData(competitionStatsResult.data||[]);
    setLeaderboardAwards(awardsResult.data||[]);
    setCompetitionHonours((honoursResult.data||[]).filter(x=>x.competitions?.sport_id===s.id));
    setHubBusy(false);
@@ -814,14 +816,14 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
   const athlete=athletes.find(a=>a.player_profile_id===playerIdentity(row));
   return athlete?.photo_url||null;
  };
- const competitionStatRows=cs.filter(comp=>competitionSeasonYear(comp)===currentYear).flatMap(comp=>(comp.competition_player_statistics||[]).filter(record=>record.player_profile_id&&record.source_url&&record.source_checked_at).map(record=>{
+ const competitionStatRows=competitionStatData.filter(record=>record.player_profile_id&&record.source_url&&record.source_checked_at).map(record=>{
   const raw=record.statistics||{};
   const metrics=Object.fromEntries(Object.entries(raw).filter(([key,value])=>key!=="player_of_match_awards"&&typeof value==="number"&&Number.isFinite(value)));
   if(raw.goal_total_zero_is_placeholder!==true){
    for(const key of ["field_goals","penalty_corner_goals","penalty_stroke_goals","total_goals"])if(typeof record[key]==="number")metrics[key]=record[key];
   }
-  return {...record,metrics,competitionAggregate:true,competition_name:comp.name};
- }));
+  return {...record,metrics,competitionAggregate:true,competition_name:record.competitions?.name};
+ });
  const performanceRecords=[...leaderboardStats,...competitionStatRows];
  const competitionMotmAwards=competitionStatRows.flatMap(record=>{
   const count=Number(record.statistics?.player_of_match_awards||0);
