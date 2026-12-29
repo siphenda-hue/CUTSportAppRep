@@ -798,7 +798,7 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
  const competitionSeasonYear=comp=>{const match=String(comp.season||"").match(/\\d{4}/);return match?Number(match[0]):(comp.start_date?new Date(comp.start_date+"T00:00:00").getFullYear():null)};
  const availableCompetitionYears=cs.map(competitionSeasonYear).filter(Number.isFinite);
  const selectedCompetitionYear=availableCompetitionYears.includes(currentYear)?currentYear:(availableCompetitionYears.length?Math.max(...availableCompetitionYears):null);
- const competitionSquadRows=cs.filter(comp=>selectedCompetitionYear&&competitionSeasonYear(comp)===selectedCompetitionYear).flatMap(comp=>(comp.competition_squads||[]).flatMap(squad=>(squad.competition_squad_members||[]).map(member=>{
+ const competitionSquadRows=cs.filter(comp=>selectedCompetitionYear&&competitionSeasonYear(comp)===selectedCompetitionYear).flatMap(comp=>(comp.competition_squads||[]).flatMap(squad=>(squad.competition_squad_members||[]).filter(member=>member.player_profile_id&&member.player_profiles?.id).map(member=>{
   const profile=member.player_profiles||{};
   const athlete=athletes.find(a=>a.player_profile_id===member.player_profile_id);
   return {id:"competition:"+comp.id+":"+member.id,membership_status:"selected",player_profile_id:member.player_profile_id,player_name:profile.display_name||profile.full_name||member.player_name,position:member.position,squad_number:member.squad_number,approved_profile_photo_path:profile.photo_approved_at?profile.photo_path:null,athlete_photo_url:athlete?.photo_url||null,team:{name:squad.team_name},season:{season_label:comp.season||String(selectedCompetitionYear),teams:{name:squad.team_name}},competition_name:comp.name};
@@ -816,7 +816,7 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
   const athlete=athletes.find(a=>a.player_profile_id===playerIdentity(row));
   return athlete?.photo_url||null;
  };
- const competitionStatRows=competitionStatData.filter(record=>record.player_profile_id&&record.source_url&&record.source_checked_at).map(record=>{
+ const competitionStatRows=competitionStatData.filter(record=>record.player_profile_id&&record.player_profiles?.id&&record.source_url&&record.source_checked_at).map(record=>{
   const raw=record.statistics||{};
   const metrics=Object.fromEntries(Object.entries(raw).filter(([key,value])=>key!=="player_of_match_awards"&&typeof value==="number"&&Number.isFinite(value)));
   if(raw.goal_total_zero_is_placeholder!==true){
