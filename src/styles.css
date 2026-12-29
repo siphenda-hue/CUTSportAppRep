@@ -661,3 +661,9 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 @media(min-width:520px){.home-sport-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.home-sport-card{min-height:164px}}
 @media(max-width:360px){.home-sport-grid{gap:8px}.home-sport-card{min-height:148px;padding:10px}.home-sport-card .home-sport-art{width:66px;height:66px}.home-sport-card b{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.home-sport-card{transition:none}.home-sport-card:active,.home-sport-card:hover{transform:none;box-shadow:none}}
+
+.sport-competition-teams{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px 14px;border:1px solid #dce5f3;border-radius:12px;background:#f7f9fd}
+.sport-competition-teams>b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5d6d86}
+.sport-competition-teams>div{display:flex;flex-wrap:wrap;gap:7px}
+.sport-competition-teams a{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;background:#e8eef9;color:#183c75;font-size:12px;font-weight:700;text-decoration:none}
+.sport-competition-teams a:hover{text-decoration:underline}
