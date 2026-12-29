@@ -3592,8 +3592,8 @@ function AdminTeams({roles,user}) {
  async function saveTeamLogo(e){
   e.preventDefault();if(!superAdmin||!supabase)return;
   const teamName=logoForm.team_name.trim(),logoUrl=logoForm.logo_url.trim();
-  if(!teamName||!/^https?:\\/\\//i.test(logoUrl)){setError("Enter a team or institution name and a valid public logo URL.");return;}
-  const key=teamName.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  if(!teamName||!(logoUrl.startsWith("https://")||logoUrl.startsWith("http://"))){setError("Enter a team or institution name and a valid public logo URL.");return;}
+  const key=teamName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const payload={team_key:key,team_name:teamName,aliases:logoForm.aliases.split(",").map(x=>x.trim()).filter(Boolean),logo_url:logoUrl,storage_path:logoUrl.includes("/institution-logos/")?decodeURIComponent(logoUrl.split("/institution-logos/")[1].split("?")[0]):null,source_bucket:"institution-logos",updated_by:user?.id||null,updated_at:new Date().toISOString()};
   setBusy(true);setError("");setNotice("");
   const result=logoEditing?await supabase.from("team_logo_registry").update(payload).eq("id",logoEditing).select("id").maybeSingle():await supabase.from("team_logo_registry").upsert(payload,{onConflict:"team_key"}).select("id").maybeSingle();
