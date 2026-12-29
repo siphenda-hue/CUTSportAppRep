@@ -223,8 +223,9 @@ function Home({sports,products,fixtures,articles,events,sponsors,user,dataLoadin
   return()=>{active=false;};
  },[]);
  const now=Date.now();
- const upcoming=fixtures.filter(x=>x.status==='live'||(x.status==='scheduled'&&x.starts_at&&new Date(x.starts_at).getTime()>=now)).sort((a,b)=>new Date(a.starts_at||'9999-12-31')-new Date(b.starts_at||'9999-12-31'));
- const recentResults=fixtures.filter(x=>x.status==='completed').sort((a,b)=>new Date(b.starts_at||0)-new Date(a.starts_at||0)).slice(0,2);
+ const cutFixtures=fixtures.filter(x=>isCutSportTeamName(x.teams?.name));
+ const upcoming=cutFixtures.filter(x=>x.status==='live'||(x.status==='scheduled'&&x.starts_at&&new Date(x.starts_at).getTime()>=now)).sort((a,b)=>new Date(a.starts_at||'9999-12-31')-new Date(b.starts_at||'9999-12-31'));
+ const recentResults=cutFixtures.filter(x=>x.status==='completed').sort((a,b)=>new Date(b.starts_at||0)-new Date(a.starts_at||0)).slice(0,2);
  const next=upcoming[0]||null;
  const daysToGo=next?.starts_at?Math.max(0,Math.ceil((new Date(next.starts_at).getTime()-now)/86400000)):null;
  const todayKey=localDateKey();
@@ -393,7 +394,7 @@ function PublicCompetitionsDirectory() {
    if(!supabase){setError("Competition information is temporarily unavailable.");setBusy(false);return;}
    try{
     const [{data,error:queryError},{data:internationalData,error:internationalError},{data:awardData,error:awardError},{data:standingsData,error:standingsError},{data:honoursData,error:honoursError}]=await Promise.all([
-     supabase.from("competitions").select("id,name,season,status,start_date,end_date,venue,description,sport_id,sports(name,slug),competition_standings(won,points,position)").order("start_date",{ascending:false,nullsFirst:false}).order("name"),
+     supabase.from("competitions").select("id,name,season,status,start_date,end_date,venue,description,sport_id,sports(name,slug),competition_standings(team_name,won,points,position),competition_squads(team_name),competition_matches(home_team,away_team),competition_team_statistics(team_name),competition_player_statistics(team_name),teams(name)").order("start_date",{ascending:false,nullsFirst:false}).order("name"),
      supabase.from("player_international_appearances").select("id,player_name,player_profile_id,country,national_team,event_name,season,appearance_date,opponent,caps,source_url,player_profiles(full_name,display_name),sports(name)").eq("approval_status","approved").order("appearance_date",{ascending:false,nullsFirst:false}).limit(100),
      supabase.from("player_awards").select("id,player_name,player_profile_id,award_title,award_category,season,team_name,award_date,source_url,player_profiles(full_name,display_name),sports(name),competitions(name)").eq("approval_status","approved").not("player_profile_id","is",null).order("award_date",{ascending:false,nullsFirst:false}).limit(100),
      supabase.from("competition_standings").select("id,team_name,won,competition_id,competitions!inner(id,name,season,sport_id,sports(name))").order("won",{ascending:false}).limit(1000),
@@ -426,7 +427,8 @@ function PublicCompetitionsDirectory() {
  const sports=[...new Map(competitions.filter(c=>c.sports?.name).map(c=>[c.sport_id,{id:c.sport_id,name:c.sports.name}])).values()].sort((a,b)=>a.name.localeCompare(b.name));
  const seasons=[...new Set(competitions.map(c=>c.season).filter(Boolean))].sort((a,b)=>String(b).localeCompare(String(a),undefined,{numeric:true}));
  const term=search.trim().toLowerCase();
- const filtered=competitions.filter(c=>(sportFilter==="all"||c.sport_id===sportFilter)&&(seasonFilter==="all"||c.season===seasonFilter)&&(!term||[c.name,c.season,c.status,c.sports?.name,c.venue].some(v=>String(v||"").toLowerCase().includes(term))));
+ const cutCompetitions=competitions.filter(hasCutSportParticipation);
+ const filtered=cutCompetitions.filter(c=>(sportFilter==="all"||c.sport_id===sportFilter)&&(seasonFilter==="all"||c.season===seasonFilter)&&(!term||[c.name,c.season,c.status,c.sports?.name,c.venue].some(v=>String(v||"").toLowerCase().includes(term))));
  const yearOf=c=>{const match=String(c.season||"").match(/^(\d{4})/);return match?Number(match[1]):(c.start_date?new Date(c.start_date).getFullYear():null);};
  const isHeritage=c=>/varsity\s*(netball|football|cup)/i.test(c.name||"");
  const hasRecordedWin=c=>(c.competition_standings||[]).some(row=>Number(row.won||0)>0);
@@ -534,8 +536,9 @@ function openCutPrintableReport(title,subtitle,content,landscape=false,history={
  win.document.open();win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+safeTitle+'</title><style>*{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#17233a;margin:0;background:#eef2f7}.toolbar{padding:14px;text-align:center;background:#102d57;color:white}.toolbar button{border:0;border-radius:6px;padding:10px 18px;font-weight:700;background:#f5c542;color:#102d57;cursor:pointer}.sheet{max-width:1000px;margin:22px auto;background:white;padding:36px;box-shadow:0 4px 24px #17233a20}.brand{border-bottom:6px solid #f5c542;padding-bottom:16px;margin-bottom:22px}.brand b{font-size:24px;letter-spacing:1px;color:#123766}.brand small{display:block;color:#52647e;margin-top:5px}.eyebrow{color:#b32736;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}h1{font-size:25px;margin:7px 0}h2,h3{color:#123766}h2{font-size:17px;border-bottom:1px solid #d9e0e9;padding-bottom:7px;margin:24px 0 12px}p{line-height:1.45}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e4e9f0;vertical-align:top}th{background:#edf2f8}ol,ul{padding-left:24px}li{padding:5px 0;border-bottom:1px solid #e8edf3}.muted{color:#64748b}.foot{border-top:1px solid #d9e0e9;margin-top:24px;padding-top:10px;color:#64748b;font-size:10px}@media print{body{background:white}.toolbar{display:none}.sheet{margin:0;max-width:none;padding:10mm;box-shadow:none}h2,h3{break-after:avoid}li,tr{break-inside:avoid}@page{size:A4 '+(landscape?'landscape':'portrait')+';margin:9mm}}</style></head><body><div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button><span style="margin-left:10px;font-size:12px">Choose “Save as PDF” in the print destination.</span></div><main class="sheet"><header class="brand"><b>CUT SPORT</b><small>THE BLUES · OFFICIAL TEAM INFORMATION</small></header><div class="eyebrow">'+String(subtitle||"CUT Sport")+'</div><h1>'+safeTitle+'</h1><p class="muted">Generated '+new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"long",year:"numeric"}).format(new Date())+'</p>'+content+'<footer class="foot">CUT Sport · Printed report generated from currently available records. Verify source completeness and latest updates before official distribution.</footer></main></body></html>');win.document.close();recordCutReportExport({...history,report_title:title,output_format:"pdf",export_action:"print_dialog_opened"});return true;
 }
 function CompetitionSquads({squads=[]}) {
- if(!squads.length)return null;
- return <section className="competition-data-panel competition-squads-panel"><h3>Published CUT team lists</h3>{squads.map(squad=>{
+ const cutSquads=squads.filter(squad=>isCutSportTeamName(squad.team_name));
+ if(!cutSquads.length)return null;
+ return <section className="competition-data-panel competition-squads-panel"><h3>Published CUT team lists</h3>{cutSquads.map(squad=>{
   const members=[...(squad.competition_squad_members||[])].sort((a,b)=>(a.display_order??0)-(b.display_order??0)||String(a.player_name).localeCompare(String(b.player_name)));
   const printContent='<p><b>'+String(squad.team_name||"CUT team")+'</b> · '+String(squad.squad_label||"Competition squad")+' · '+members.length+' listed</p>'+(squad.notes?'<p>'+String(squad.notes)+'</p>':'')+'<ol>'+members.map(m=>'<li><b>'+String(m.player_name||"Player")+'</b> '+(m.squad_number!==null&&m.squad_number!==undefined?'· #'+m.squad_number:'')+' '+[m.position,m.role,m.is_captain?"Captain":null,m.is_vice_captain?"Vice-captain":null].filter(Boolean).join(" · ")+'</li>').join("")+'</ol><p class="muted">'+(squad.is_complete?"Source record marked as a full team sheet.":"Source completeness is not confirmed; this is a squad list, not a confirmed full team sheet.")+'</p>';
 
@@ -551,9 +554,9 @@ function CompetitionSquads({squads=[]}) {
  })}<small className="competition-source-note">Full team sheet labels are used only when the source-backed squad record is explicitly marked complete. Other lists are not presented as complete.</small></section>;
 }
 function CompetitionData({competition,sport}) {
- const matches=[...(competition.competition_matches||[])].sort((a,b)=>new Date(a.starts_at||a.statistics?.match_date||"9999-12-31")-new Date(b.starts_at||b.statistics?.match_date||"9999-12-31"));
- const teamStats=competition.competition_team_statistics||[];
- const playerStats=competition.competition_player_statistics||[];
+ const matches=[...(competition.competition_matches||[])].filter(x=>isCutSportTeamName(x.home_team)||isCutSportTeamName(x.away_team)).sort((a,b)=>new Date(a.starts_at||a.statistics?.match_date||"9999-12-31")-new Date(b.starts_at||b.statistics?.match_date||"9999-12-31"));
+ const teamStats=(competition.competition_team_statistics||[]).filter(x=>isCutSportTeamName(x.team_name));
+ const playerStats=(competition.competition_player_statistics||[]).filter(x=>isCutSportTeamName(x.team_name));
  const fmtDate=value=>value?new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Johannesburg"}).format(new Date(value)):"Date TBC";
  const matchDateLabel=m=>fmtDate(m.starts_at||m.statistics?.match_date);
  const matchScoreLabel=m=>m.statistics?.cut_innings&&m.statistics?.opposition_innings?m.statistics.cut_innings+" – "+m.statistics.opposition_innings:(m.home_score??"—")+" – "+(m.away_score??"—");
@@ -595,7 +598,17 @@ function PublicCompetitionProfile() {
    if(!active)return;
    const failed=[st,mt,fx,tm,sq,ts,ps].some(x=>x.error);
    if(failed)setError("Some competition sections could not be loaded. Available published information is shown below.");
-   setCompetition(c);setStandings(st.data||[]);setMatches(mt.data||[]);setFixtures(fx.data||[]);setTeams(tm.data||[]);setSquads(sq.data||[]);setTeamStats(ts.data||[]);setPlayerStats(ps.data||[]);setBusy(false);
+   const cutStandings=(st.data||[]).filter(x=>isCutSportTeamName(x.team_name));
+   const cutMatches=(mt.data||[]).filter(x=>isCutSportTeamName(x.home_team)||isCutSportTeamName(x.away_team));
+   const cutFixtures=(fx.data||[]).filter(x=>isCutSportTeamName(x.teams?.name));
+   const cutTeams=(tm.data||[]).filter(x=>isCutSportTeamName(x.name));
+   const cutSquads=(sq.data||[]).filter(x=>isCutSportTeamName(x.team_name));
+   const cutTeamStats=(ts.data||[]).filter(x=>isCutSportTeamName(x.team_name));
+   const cutPlayerStats=(ps.data||[]).filter(x=>isCutSportTeamName(x.team_name));
+   if(![cutStandings,cutMatches,cutFixtures,cutTeams,cutSquads,cutTeamStats,cutPlayerStats].some(x=>x.length)){
+    setCompetition(null);setError("This competition has no published CUT Sport team participation.");setBusy(false);return;
+   }
+   setCompetition(c);setStandings(cutStandings);setMatches(cutMatches);setFixtures(cutFixtures);setTeams(cutTeams);setSquads(cutSquads);setTeamStats(cutTeamStats);setPlayerStats(cutPlayerStats);setBusy(false);
   }
   load();return()=>{active=false;};
  },[id]);
@@ -639,12 +652,29 @@ function SportCodeIcon({sport,size=22,className=""}) {
 function escapePrint(value) {
  return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 }
+function isCutSportTeamName(value) {
+ return /\\bCUT\\b|Central University of Technology|Central University of FS|\\bIxias\\b/i.test(String(value||""));
+}
+function hasCutSportParticipation(competition) {
+ const names=[
+  ...(competition?.teams||[]).map(x=>x?.name),
+  ...(competition?.competition_standings||[]).map(x=>x?.team_name),
+  ...(competition?.competition_squads||[]).map(x=>x?.team_name),
+  ...(competition?.competition_matches||[]).flatMap(x=>[x?.home_team,x?.away_team]),
+  ...(competition?.competition_team_statistics||[]).map(x=>x?.team_name),
+  ...(competition?.competition_player_statistics||[]).map(x=>x?.team_name),
+  ...(competition?.fixtures||[]).map(x=>x?.teams?.name)
+ ];
+ return names.some(isCutSportTeamName);
+}
 function CompetitionSportCard({competition,sport}) {
  const [expanded,setExpanded]=useState(false);
- const standings=[...(competition.competition_standings||[])].sort((a,b)=>(a.position??999)-(b.position??999));
- const matches=[...(competition.competition_matches||[])].sort((a,b)=>new Date(a.starts_at||a.statistics?.match_date||"9999-12-31")-new Date(b.starts_at||b.statistics?.match_date||"9999-12-31"));
- const playerStats=competition.competition_player_statistics||[];
- const teamStats=competition.competition_team_statistics||[];
+ const standings=[...(competition.competition_standings||[])].filter(x=>isCutSportTeamName(x.team_name)).sort((a,b)=>(a.position??999)-(b.position??999));
+ const matches=[...(competition.competition_matches||[])].filter(x=>isCutSportTeamName(x.home_team)||isCutSportTeamName(x.away_team)).sort((a,b)=>new Date(a.starts_at||a.statistics?.match_date||"9999-12-31")-new Date(b.starts_at||b.statistics?.match_date||"9999-12-31"));
+ const playerStats=(competition.competition_player_statistics||[]).filter(x=>isCutSportTeamName(x.team_name));
+ const teamStats=(competition.competition_team_statistics||[]).filter(x=>isCutSportTeamName(x.team_name));
+ const cutSquads=(competition.competition_squads||[]).filter(x=>isCutSportTeamName(x.team_name));
+ if(![standings,matches,playerStats,teamStats,cutSquads].some(x=>x.length))return null;
  const fmtDate=value=>value?new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Johannesburg"}).format(new Date(value)):"Date to be confirmed";
  const dateRange=[competition.start_date?fmtDate(competition.start_date):null,competition.end_date?fmtDate(competition.end_date):null].filter(Boolean).join(" – ")||"Dates to be confirmed";
  const cutRows=standings.filter(row=>/\bCUT\b|Central University of Technology|Ixias/i.test(row.team_name||""));
@@ -681,9 +711,9 @@ function CompetitionSportCard({competition,sport}) {
 function Hub({sports,teams,competitions,fixtures,articles,athletes}) {
  const {slug}=useParams();
  const s=sports.find(x=>x.slug===slug);
- const ts=teams.filter(t=>t.sport_id===s?.id);
- const cs=competitions.filter(c=>c.sport_id===s?.id);
- const fs=fixtures.filter(f=>f.sport_id===s?.id);
+ const ts=teams.filter(t=>t.sport_id===s?.id&&isCutSportTeamName(t.name));
+ const cs=competitions.filter(c=>c.sport_id===s?.id&&hasCutSportParticipation(c));
+ const fs=fixtures.filter(f=>f.sport_id===s?.id&&isCutSportTeamName(f.teams?.name));
  const as=articles.filter(a=>a.sport_id===s?.id);
  const players=athletes.filter(a=>a.sport_id===s?.id).sort((a,b)=>Number(b.is_featured)-Number(a.is_featured)||String(a.preferred_name||a.full_name).localeCompare(String(b.preferred_name||b.full_name)));
  return <><main className="sport-hub-page">{s?<><header className="sport-hub-header"><Link to="/sport" aria-label="All sport codes"><ArrowLeft size={18}/></Link><SportCodeIcon sport={s} size={25}/><div><small>CUT SPORT · THE BLUES</small><h1>{s.name}</h1></div></header><section className="sport-hub-intro"><span className="eyebrow">SPORT CODE</span><p>{s.description||"Follow teams, competitions and stories from this CUT Sport code."}</p></section>
@@ -717,7 +747,7 @@ function PublicTeamDirectory({teams=[]}) {
  },[]);
  const staffPhotoUrl=path=>path&&supabase?.storage.from("player-profile-photos").getPublicUrl(path).data.publicUrl;
  const term=search.trim().toLocaleLowerCase();
- const active=teams.filter(t=>t.is_active!==false);
+ const active=teams.filter(t=>t.is_active!==false&&isCutSportTeamName(t.name));
  const filtered=active.filter(t=>[t.name,t.category,t.season,t.sports?.name,t.coach_name].filter(Boolean).join(" ").toLocaleLowerCase().includes(term));
  const visibleStaff=staffProfiles.filter(p=>[p.display_name,p.role_title,p.bio,p.sports?.name,p.teams?.name].filter(Boolean).join(" ").toLocaleLowerCase().includes(term));
  return <><Header title="Teams & staff" back/><main className="page">
@@ -745,7 +775,7 @@ function PublicTeamProfile() {
     .eq("id",id).eq("is_active",true).maybeSingle();
    if(!active)return;
    if(teamError){setError("This team could not be loaded.");setBusy(false);return;}
-   if(!teamData){setBusy(false);return;}
+   if(!teamData||!isCutSportTeamName(teamData.name)){setBusy(false);return;}
    setTeam(teamData);
    const [staffResult,playerResult,fixtureResult,competitionResult,standingResult]=await Promise.all([
     supabase.from("team_staff_profiles").select("id,display_name,role_title,photo_url,photo_path,bio,display_order")
@@ -1218,7 +1248,8 @@ function PlayerProfilePage({user,roles=[]}) {
    {!player.claimed_at&&<section className="player-claim-panel"><h3>Is this your player profile?</h3><p>Request to claim this profile. CUT Sport administrators will verify your identity before linking it to your account.</p>{!user?<Link className="btn primary" to="/profile">Sign in to claim profile</Link>:claim?.status==="pending"?<p className="player-claim-status">Your claim is awaiting verification.</p>:claim?.status==="rejected"?<p className="form-error">Your previous claim was not approved. Contact CUT Sport administration if you believe this is incorrect.</p>:<><label>Verification details (optional)<textarea value={claimNote} onChange={e=>setClaimNote(e.target.value)} maxLength={1000} placeholder="Add a short note to help administrators verify your identity."/></label><button className="btn primary" disabled={saving} onClick={requestClaim}>{saving?"Submitting…":"Request to claim this profile"}</button></>}</section>}
    {player.claimed_at&&user?.id&&claim?.status==="approved"&&<p className="player-claim-status">This is your claimed CUT Sport player profile.</p>}
    {message&&<p className="success-message">{message}</p>}{error&&<p className="form-error">{error}</p>}
-   <Section title="Career history">{records.length?Object.entries(grouped).map(([group,items])=><article className="player-history-group" key={group}><h3>{group}</h3>{items.map(row=><div className="player-history-row" key={row.record_type+row.record_id}><div><b>{row.team_name||"CUT Sport"}</b><small>{row.record_label||row.record_type.replaceAll("_"," ")}</small><small className="player-history-type">{row.record_type.replaceAll("_"," ")}</small>{detailsText(row)&&<small>{detailsText(row)}</small>}{row.competition_id&&<Link className="player-history-competition" to={"/competitions/"+row.competition_id}>Open {row.competition_name||"competition"}</Link>}{row.source_url&&<a href={row.source_url} target="_blank" rel="noreferrer">View source ↗</a>}</div><span>{row.record_date||""}</span></div>)}</article>):<Empty title="No linked competition records yet" body="Published team sheets, competition statistics and approved athlete records will appear here as they are added to the archive."/>}</Section>
+   <Section title="Representative & external teams">{records.filter(row=>row.team_name&&!isCutSportTeamName(row.team_name)).length?records.filter(row=>row.team_name&&!isCutSportTeamName(row.team_name)).map(row=><article className="player-history-group" key={"external-"+row.record_type+row.record_id}><div className="player-history-row"><div><b>{row.team_name}</b><small>{row.competition_name||"Competition not recorded"} · {row.season||"Season not recorded"}</small><small className="player-history-type">{row.sport_name||"Sport not recorded"} · {row.record_label||row.record_type.replaceAll("_"," ")}</small>{row.details?.notes&&<small>{row.details.notes}</small>}{row.source_url?<a href={row.source_url} target="_blank" rel="noreferrer">Source ↗</a>:<small>Source: CUT Sport confirmation (no public source link recorded)</small>}</div><span>{row.record_date||""}</span></div></article>):<Empty title="No representative or external teams recorded" body="Verified provincial, national, international and club-team entries will appear here when supported by a source."/>}</Section>
+   <Section title="CUT Sport career history">{records.filter(row=>!row.team_name||isCutSportTeamName(row.team_name)).length?Object.entries(grouped).map(([group,items])=>{const cutItems=items.filter(row=>!row.team_name||isCutSportTeamName(row.team_name));return cutItems.length?<article className="player-history-group" key={group}><h3>{group}</h3>{cutItems.map(row=><div className="player-history-row" key={row.record_type+row.record_id}><div><b>{row.team_name||"CUT Sport"}</b><small>{row.record_label||row.record_type.replaceAll("_"," ")}</small><small className="player-history-type">{row.record_type.replaceAll("_"," ")}</small>{detailsText(row)&&<small>{detailsText(row)}</small>}{row.competition_id&&<Link className="player-history-competition" to={"/competitions/"+row.competition_id}>Open {row.competition_name||"competition"}</Link>}{row.source_url&&<a href={row.source_url} target="_blank" rel="noreferrer">View source ↗</a>}</div><span>{row.record_date||""}</span></div>)}</article>:null;}):<Empty title="No linked CUT Sport records yet" body="Published CUT team sheets, competition statistics and approved athlete records will appear here as they are added to the archive."/>}</Section>
    {isSuper&&<Section title="Pending player claims">{pending.length?pending.map(c=><article className="player-claim-admin" key={c.id}><b>{c.player_profiles?.full_name||"Player profile"}</b><small>Account: {c.user_id} · Submitted {dateLabel(c.created_at)}</small>{c.evidence_note&&<p>{c.evidence_note}</p>}<div><button disabled={saving} onClick={()=>reviewClaim(c.id,"approved")}>Approve claim</button><button disabled={saving} onClick={()=>reviewClaim(c.id,"rejected")}>Reject claim</button></div></article>):<p className="muted">No pending player claims.</p>}</Section>}
   </>}
  </main></>;
