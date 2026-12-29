@@ -16,7 +16,7 @@ where s.sport_id = 'cc6888d8-dd80-470d-9046-2bddf1a6b19a'::uuid
   and s.source_url ilike '%saha.altiusrt.com/matches/%'
   and s.team_name in ('CUT', 'Central University of Technology')
   and s.approval_status = 'approved'
-  and s.match_date >= date '2021-01-01'
+  and s.match_date >= date '2019-01-01'
   and s.player_profile_id is not null
 group by s.player_profile_id, p.full_name;
 
