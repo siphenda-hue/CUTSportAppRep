@@ -611,7 +611,7 @@ const sportIconMap = {
  rugby: Shield, volleyball: Volleyball
 };
 function SportCodeIcon({sport, size=22}) {
- const key=String(sport?.slug||sport?.name||"").toLowerCase().replaceAll("&","").replaceAll(" ","-");
+ const key=String(sport?.slug||sport?.name||"").toLowerCase().trim().replace(/\s*&\s*/g,"-").replace(/\s+/g,"-");
  const Icon=sportIconMap[key]||sportIconMap[key.replace("-","")]||Trophy;
  return <span className="sport-code-icon" aria-hidden="true"><Icon size={size} strokeWidth={1.8}/></span>;
 }
