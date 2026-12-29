@@ -4625,7 +4625,7 @@ function AdminInternationalAppearances({roles,user}) {
   if(!selectedPlayer||!selectedSport||!country.trim()||!appearanceDate||!sourceUrl.trim()){setError("Complete the player, sport, country, date and source fields.");return;}
   setBusy(true);setError("");setMessage("");
   const {error}=await supabase.from("player_international_appearances").insert({player_profile_id:selectedPlayer.id,player_name:selectedPlayer.full_name,sport_id:sportId,country:country.trim(),national_team:nationalTeam.trim()||null,event_name:eventName.trim()||null,competition_id:competitionId||null,season:season.trim()||null,appearance_date:appearanceDate,opponent:opponent.trim()||null,source_url:sourceUrl.trim(),metrics,recorded_by:user.id});
-  if(error)setError(error.message);else{setMessage("International appearance submitted for approval.");setOpponent("");setSourceUrl("");setMetricsText("{}");await load();}
+  if(error)setError(error.message);else{setMessage("International appearance saved and automatically confirmed from its verified source.");setOpponent("");setSourceUrl("");setMetricsText("{}");await load();}
   setBusy(false);
  }
  async function review(id,status){
@@ -4651,7 +4651,7 @@ function AdminInternationalAppearances({roles,user}) {
    <label>Opponent (optional)<input value={opponent} onChange={e=>setOpponent(e.target.value)}/></label>
    <label>Statistics JSON<input value={metricsText} onChange={e=>setMetricsText(e.target.value)} placeholder='{"caps":1,"goals":2}'/></label>
    <label>Verified source URL<input type="url" required value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://…"/></label>
-   <button className="btn primary" disabled={busy}>{busy?"Submitting…":"Submit for super-admin approval"}</button>
+   <button className="btn primary" disabled={busy}>{busy?"Submitting…":"Save confirmed international appearance"}</button>
   </form>
   {isSuper&&<Section title="Pending international records">{pending.length?pending.map(r=><article className="player-claim-admin" key={r.id}><b>{r.player_profiles?.full_name||r.player_name} · {r.country}</b><small>{r.sports?.name||"Sport"} · {r.national_team||"National team"} · {r.event_name||"Event"} · {r.appearance_date}</small>{r.opponent&&<p>vs {r.opponent}</p>}<a href={r.source_url} target="_blank" rel="noreferrer">Verify source ↗</a><div><button disabled={busy} onClick={()=>review(r.id,"approved")}>Approve</button><button disabled={busy} onClick={()=>review(r.id,"rejected")}>Reject</button></div></article>):<p className="muted">No pending international records.</p>}</Section>}
  </main></>;
@@ -4703,7 +4703,7 @@ function AdminMatchStatistics({roles,user}) {
   const result=editingRecordId
    ? await supabase.from("player_match_statistics").update({...payload,review_note:null}).eq("id",editingRecordId).eq("approval_status","correction_requested")
    : await supabase.from("player_match_statistics").insert(payload);
-  if(result.error)setError(result.error.message);else{setMessage(editingRecordId?"Corrected record resubmitted. It is pending a fresh administrator review.":"Match record submitted for review. It will appear on the public player profile after approval.");setEditingRecordId(null);setPlayerId("");setFixtureId("");setOpponent("");setSourceUrl("");setMetrics([{key:"",value:""}]);await load()}
+  if(result.error)setError(result.error.message);else{setMessage(editingRecordId?"Corrected record resubmitted. It is pending a fresh administrator review.":"Match appearance saved and automatically confirmed from its linked player profile and source.");setEditingRecordId(null);setPlayerId("");setFixtureId("");setOpponent("");setSourceUrl("");setMetrics([{key:"",value:""}]);await load()}
   setBusy(false);
  }
  async function review(record,status){
@@ -4728,7 +4728,7 @@ function AdminMatchStatistics({roles,user}) {
  const waitingLabel=value=>{const ms=Date.now()-new Date(value).getTime();if(!Number.isFinite(ms)||ms<0)return "just submitted";const hours=Math.floor(ms/3600000);return hours<1?"less than 1 hour":hours<24?hours+"h":Math.floor(hours/24)+"d "+(hours%24)+"h"};
  if(!allowed)return <><Header title="Match statistics access required" back/><main className="page"><Empty title="Restricted area" body="A coach, assigned sport administrator or super administrator role is required."/></main></>;
  return <><Header title="Match statistics" back/><main className="page">
-  <div className="page-intro"><span className="eyebrow">CUT SPORT · PERFORMANCE DATA</span><h1>Match-by-match records.</h1><p>Review the player identity, match details and published source before approving a record. Pending and rejected records are never shown on public player profiles.</p></div>
+  <div className="page-intro"><span className="eyebrow">CUT SPORT · PERFORMANCE DATA</span><h1>Match-by-match records.</h1><p>Record source-backed match appearances. Linked player records with a verified source are automatically confirmed and published; only records needing correction remain in the review queue.</p></div>
   <div className="admin-stats"><div><b>{records.length}</b><small>Records loaded</small></div><div><b>{pending.length}</b><small>Awaiting review</small></div><div><b>{overdue.length}</b><small>Waiting over 48 hours</small></div><div><b>{approved.length}</b><small>Approved & published</small></div><div><b>{rejected.length}</b><small>Rejected records</small></div><div><b>{returnedForCorrection.length}</b><small>Returned for correction</small></div><div><b>{averageFirstReviewHours===null?"—":averageFirstReviewHours.toFixed(1)+"h"}</b><small>Average first review time</small></div></div>
   <form className="form-card" onSubmit={submit}>
    <h3>{editingRecordId?"Correct and resubmit match record":"Record a match appearance"}</h3>
@@ -4742,7 +4742,7 @@ function AdminMatchStatistics({roles,user}) {
    <label>Match date<input required type="date" value={matchDate} onChange={e=>setMatchDate(e.target.value)}/></label>
    <label>Source URL<input required type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="Official match sheet, result or verified source"/></label>
    <div className="match-metric-editor"><b>Match statistics</b><p>Add only figures supported by the match record. Netball examples: goals, goal_attempts, assists, intercepts, deflections, rebounds, turnovers. Basketball examples: points, rebounds, assists, steals, blocks, turnovers, minutes_played, three_pointers_made, free_throws_made. Other sports can use their own verified metrics.</p>{metrics.map((m,i)=><div className="match-metric-row" key={i}><input aria-label="Statistic name" placeholder="e.g. goals" value={m.key} onChange={e=>setMetrics(old=>old.map((x,j)=>j===i?{...x,key:e.target.value}:x))}/><input aria-label="Statistic value" type="number" step="any" placeholder="Value" value={m.value} onChange={e=>setMetrics(old=>old.map((x,j)=>j===i?{...x,value:e.target.value}:x))}/>{metrics.length>1&&<button type="button" onClick={()=>setMetrics(old=>old.filter((_,j)=>j!==i))}>Remove</button>}</div>)}<button type="button" className="btn secondary" onClick={()=>setMetrics(old=>[...old,{key:"",value:""}])}>Add statistic</button></div>
-   <button className="btn primary" disabled={busy}>{busy?"Saving…":"Submit match record for review"}</button>
+   <button className="btn primary" disabled={busy}>{busy?"Saving…":"Save confirmed match appearance"}</button>
   </form>
   {error&&<p className="form-error">{error}</p>}{message&&<p className="success-message">{message}</p>}
   <Section title={"Pending review queue · "+pending.length}>{pending.length?pending.map(r=><article className="performance-record" key={r.id}>
