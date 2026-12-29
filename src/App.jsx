@@ -4060,6 +4060,9 @@ function AdminPlayerProfiles({roles=[],user}) {
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [batchResults,setBatchResults]=useState([]);
+ const [editingDetailsProfile,setEditingDetailsProfile]=useState(null);
+ const [adminDetails,setAdminDetails]=useState({bio:"",instagram_handle:"",tiktok_handle:"",facebook_handle:""});
+ const [detailsBusy,setDetailsBusy]=useState(false);
  async function load(){
   if(!allowed||!supabase)return;
   const {data,error}=await supabase.from("player_profiles").select("id,full_name,display_name,photo_path,photo_approved_at,created_at").order("full_name").limit(500);
@@ -4161,6 +4164,23 @@ function AdminPlayerProfiles({roles=[],user}) {
   const input=document.getElementById("cut-player-profile-batch");if(input)input.value="";
   await load();setBusy(false);
  }
+ async function openDetailsEditor(profile){
+  setEditingDetailsProfile(profile);setError("");setNotice("");setAdminDetails({bio:"",instagram_handle:"",tiktok_handle:"",facebook_handle:""});
+  const {data,error}=await supabase.from("player_profile_public_details").select("bio,instagram_handle,tiktok_handle,facebook_handle").eq("player_profile_id",profile.id).maybeSingle();
+  if(error){setError(error.message);return;}
+  setAdminDetails({bio:data?.bio||"",instagram_handle:data?.instagram_handle||"",tiktok_handle:data?.tiktok_handle||"",facebook_handle:data?.facebook_handle||""});
+ }
+ async function saveAdminDetails(e){
+  e.preventDefault();
+  if(!allowed||!user?.id||!supabase||!editingDetailsProfile||detailsBusy)return;
+  setDetailsBusy(true);setError("");setNotice("");
+  const clean=value=>String(value||"").trim().replace(/^@/,"")||null;
+  const payload={player_profile_id:editingDetailsProfile.id,bio:String(adminDetails.bio||"").trim()||null,instagram_handle:clean(adminDetails.instagram_handle),tiktok_handle:clean(adminDetails.tiktok_handle),facebook_handle:clean(adminDetails.facebook_handle),updated_at:new Date().toISOString()};
+  const {error}=await supabase.from("player_profile_public_details").upsert(payload,{onConflict:"player_profile_id"});
+  if(error)setError(error.message);
+  else{setNotice("Public biography and social links saved for "+editingDetailsProfile.full_name+".");setEditingDetailsProfile(null);setAdminDetails({bio:"",instagram_handle:"",tiktok_handle:"",facebook_handle:""});}
+  setDetailsBusy(false);
+ }
  const term=search.trim().toLocaleLowerCase();
  const visible=profiles.filter(p=>(p.full_name||"").toLocaleLowerCase().includes(term)||(p.display_name||"").toLocaleLowerCase().includes(term));
  if(!allowed)return <><Header title="Player profile imports" back/><main className="page"><Empty title="Super-admin access required" body="Only a CUT Sport super administrator can create player profiles or upload profile photos."/></main></>;
@@ -4191,13 +4211,24 @@ function AdminPlayerProfiles({roles=[],user}) {
   </section>
   {error&&<p className="form-error" role="alert">{error}</p>}
   {notice&&<p className="form-success" role="status">{notice}</p>}
+  {editingDetailsProfile&&<section className="panel" style={{padding:18,marginBottom:20}}>
+   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><span className="eyebrow">PUBLIC PLAYER PROFILE</span><h2 style={{margin:"4px 0"}}>{editingDetailsProfile.full_name}</h2></div><button className="button secondary" type="button" onClick={()=>setEditingDetailsProfile(null)}>Close editor</button></div>
+   <form onSubmit={saveAdminDetails} className="form-widget">
+    <label>Biography<textarea rows={5} maxLength={1200} value={adminDetails.bio} onChange={e=>setAdminDetails({...adminDetails,bio:e.target.value})} placeholder="Add an approved player biography (maximum 1,200 characters)."/></label>
+    <label>Instagram handle or profile URL<input value={adminDetails.instagram_handle} onChange={e=>setAdminDetails({...adminDetails,instagram_handle:e.target.value})} maxLength={100} placeholder="@username or https://instagram.com/username"/></label>
+    <label>TikTok handle or profile URL<input value={adminDetails.tiktok_handle} onChange={e=>setAdminDetails({...adminDetails,tiktok_handle:e.target.value})} maxLength={100} placeholder="@username or https://tiktok.com/@username"/></label>
+    <label>Facebook handle or profile URL<input value={adminDetails.facebook_handle} onChange={e=>setAdminDetails({...adminDetails,facebook_handle:e.target.value})} maxLength={100} placeholder="username or Facebook profile URL"/></label>
+    <small className="muted">Only public-facing biography and social links are edited here. Official names, team assignments, positions, jersey numbers and statistics remain in their existing controlled records.</small>
+    <button className="button primary" type="submit" disabled={detailsBusy}>{detailsBusy?"Saving…":"Save public profile details"}</button>
+   </form>
+  </section>}
   <section className="panel" style={{padding:18}}>
    <h2>Existing player profiles · {profiles.length}</h2>
    <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search player names…"/>
    <div style={{display:"grid",gap:10,marginTop:14}}>
     {visible.map(p=><div key={p.id} style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",padding:"10px 0",borderBottom:"1px solid var(--line,#ddd)"}}>
      <div><b>{p.full_name}</b><small style={{display:"block",opacity:.7}}>{p.photo_path?"Photo linked":"No photo"} · {p.photo_approved_at?"Photo approved":"Photo not yet approved"}</small></div>
-     <small>{p.photo_path?"Protected":"Awaiting photo"}</small>
+     <button className="button secondary" type="button" onClick={()=>openDetailsEditor(p)}>Edit bio & socials</button>
     </div>)}
     {!visible.length&&<p className="muted">No matching profiles.</p>}
    </div>
