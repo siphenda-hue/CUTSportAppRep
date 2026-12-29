@@ -149,7 +149,8 @@
 .player-unclaimed{background:#fff1cf;color:#80530a}
 .player-profile-hero{display:flex;align-items:center;gap:16px;padding:22px 18px;margin:12px 0 18px;border-radius:20px;background:linear-gradient(125deg,#0b2147,#174f8b 70%,#d5a72b);color:#fff}
 .player-profile-avatar{width:64px;height:64px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.35);font-size:28px}
-.player-profile-hero h1{margin:5px 0;font-size:clamp(24px,7vw,36px);overflow-wrap:anywhere}
+.player-profile-hero>div{flex:1;min-width:0}
+.player-profile-hero h1{margin:5px 0;color:#FFFFFF;font-family:"Barlow Condensed",sans-serif;font-size:clamp(28px,8vw,40px);font-style:italic;font-weight:700;line-height:1.02;overflow-wrap:anywhere;word-break:normal}
 .player-profile-hero p{margin:5px 0 10px;color:rgba(255,255,255,.82);font-size:12px}
 .player-profile-hero .eyebrow{color:#f5d77a}
 .player-profile-hero .player-claimed{background:#d7f5e3;color:#155b36}
