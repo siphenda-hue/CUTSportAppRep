@@ -3492,6 +3492,7 @@ function AdminTeams({roles,user}) {
  const [assignments,setAssignments]=useState([]),[staff,setStaff]=useState([]),[selectedStaff,setSelectedStaff]=useState(""),[assignmentSport,setAssignmentSport]=useState(""),[assignmentTeam,setAssignmentTeam]=useState(""),[assignmentRole,setAssignmentRole]=useState("coach"),[startsOn,setStartsOn]=useState(""),[endsOn,setEndsOn]=useState("");
  const [staffProfiles,setStaffProfiles]=useState([]),[staffEditing,setStaffEditing]=useState(null),[staffPhotoFile,setStaffPhotoFile]=useState(null),[staffForm,setStaffForm]=useState({sport_id:"",team_id:"",display_name:"",role_title:"",bio:"",display_order:"0",is_published:false});
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [logoEntries,setLogoEntries]=useState([]),[logoForm,setLogoForm]=useState({team_name:"",aliases:"",logo_url:""}),[logoEditing,setLogoEditing]=useState(null);
  async function load(){
   if(!supabase||!sportAdmin)return;
   setBusy(true);setError("");
