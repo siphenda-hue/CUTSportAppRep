@@ -1098,13 +1098,14 @@ function PlayerDirectory({user}) {
     else{
      const grouped={};
      (records||[]).forEach(record=>{
-      if(!grouped[record.player_profile_id])grouped[record.player_profile_id]={sports:[],teams:[],seasons:[],competitions:[],appearances:0,statistics:0};
+      if(!grouped[record.player_profile_id])grouped[record.player_profile_id]={sports:[],teams:[],seasons:[],competitions:[],appearances:0,squadSelections:0,statistics:0};
       const item=grouped[record.player_profile_id];
       if(record.sport_name&&!item.sports.includes(record.sport_name))item.sports.push(record.sport_name);
       if(record.team_name&&!item.teams.includes(record.team_name))item.teams.push(record.team_name);
       if(record.season&& !item.seasons.includes(String(record.season)))item.seasons.push(String(record.season));
       if(record.competition_name&&!item.competitions.includes(record.competition_name))item.competitions.push(record.competition_name);
-      if(record.record_type==="squad_appearance")item.appearances+=1;
+      if(record.record_type==="match_appearance")item.appearances+=1;
+      if(record.record_type==="squad_appearance")item.squadSelections+=1;
       if(record.record_type==="competition_statistics")item.statistics+=1;
      });
      setCareer(grouped);
@@ -1153,7 +1154,7 @@ function PlayerDirectory({user}) {
     <span className="player-directory-copy"><b>{p.display_name||p.full_name}</b><small>Public player profile · {p.claimed_at?"Claim verified":"Unclaimed profile"}</small>
      {(sportLabels.length>0||teamLabels.length>0)&&<span className="player-directory-meta">{[...sportLabels,...teamLabels].join(" · ")}</span>}
      {seasonLabels.length>0&&<small className="player-directory-seasons">Seasons: {seasonLabels.join(", ")}{(details?.seasons||[]).length>3?"…":""}</small>}
-     {(details?.appearances||details?.statistics)&&<small className="player-directory-records">{details.appearances?details.appearances+" squad appearances":""}{details.appearances&&details.statistics?" · ":""}{details.statistics?details.statistics+" competition-stat records":""}</small>}
+     {(details?.appearances||details?.squadSelections||details?.statistics)&&<small className="player-directory-records">{[details.appearances?details.appearances+" match appearances":null,details.squadSelections?details.squadSelections+" team-sheet selections":null,details.statistics?details.statistics+" competition-stat records":null].filter(Boolean).join(" · ")}</small>}
     </span><ChevronRight size={18}/>
    </Link>;
   })}</div>:<Empty title="No players found" body="Try another name, sport, team or season."/>}
