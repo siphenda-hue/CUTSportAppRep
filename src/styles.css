@@ -635,7 +635,7 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 .cut-running-indicator .runner-leg-front{animation:cut-run-leg-front .48s ease-in-out infinite alternate}
 .cut-running-indicator .runner-leg-back{animation:cut-run-leg-back .48s ease-in-out infinite alternate}
 .cut-running-indicator .runner-motion-lines{animation:cut-run-lines .72s ease-in-out infinite}
-.cut-launch-screen h1{white-space:nowrap;max-width:100%;font-size:clamp(24px,6.4vw,48px);letter-spacing:-.35px}
+.cut-launch-screen .welcome-tagline{white-space:nowrap;max-width:100%;font-size:clamp(24px,6.4vw,48px);letter-spacing:-.35px}
 .cut-launch-screen .cut-running-indicator{width:46px;height:32px;margin-top:-3px;color:#F5C400}
 .data-sync-note{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
 .data-sync-note .cut-running-indicator{width:34px;height:26px}
