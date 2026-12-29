@@ -646,3 +646,18 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 @keyframes cut-run-leg-back{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
 @keyframes cut-run-lines{0%,100%{opacity:.45;transform:translateX(2px)}50%{opacity:1;transform:translateX(-1px)}}
 @media(prefers-reduced-motion:reduce){.cut-running-indicator .runner-figure,.cut-running-indicator .runner-arm,.cut-running-indicator .runner-leg,.cut-running-indicator .runner-motion-lines{animation:none!important}.cut-launch-screen{animation:none}}
+
+/* CUT Sport custom sport pictograms */
+.home-sport-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.home-sport-card{min-height:154px;padding:12px 13px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;align-items:start;gap:5px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.home-sport-card:before{content:"";position:absolute;inset:18px 8px 8px auto;width:82px;height:82px;border:1px solid #f5c40020;border-radius:50%;pointer-events:none}
+.home-sport-card .home-sport-number{grid-column:1;grid-row:1;z-index:2}
+.home-sport-card .home-sport-art{grid-column:1/-1;grid-row:2;justify-self:center;align-self:center;width:76px;height:76px;margin:-2px 0 0;color:#f5c400;filter:drop-shadow(0 2px 7px #f5c40020);z-index:1}
+.home-sport-card .home-sport-art svg{width:100%;height:100%;overflow:visible}
+.home-sport-card b{grid-column:1;grid-row:3;align-self:end;font-size:clamp(11px,2.9vw,13px);line-height:1.2;max-width:100%;overflow-wrap:anywhere;z-index:2}
+.home-sport-card .home-sport-arrow{grid-column:2;grid-row:3;align-self:end;justify-self:end;position:static;color:#c3d2f2;z-index:2}
+.home-sport-card:active{transform:scale(.975);border-color:#f5c400;box-shadow:0 5px 18px #06132d55}
+@media(hover:hover){.home-sport-card:hover{transform:translateY(-2px);border-color:#f5c400;box-shadow:0 9px 22px #06132d45}}
+@media(min-width:520px){.home-sport-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.home-sport-card{min-height:164px}}
+@media(max-width:360px){.home-sport-grid{gap:8px}.home-sport-card{min-height:148px;padding:10px}.home-sport-card .home-sport-art{width:66px;height:66px}.home-sport-card b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.home-sport-card{transition:none}.home-sport-card:active,.home-sport-card:hover{transform:none;box-shadow:none}}
