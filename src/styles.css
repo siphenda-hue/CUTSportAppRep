@@ -668,3 +668,17 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 .sport-competition-teams>div{display:flex;flex-wrap:wrap;gap:7px}
 .sport-competition-teams a{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;background:#e8eef9;color:#183c75;font-size:12px;font-weight:700;text-decoration:none}
 .sport-competition-teams a:hover{text-decoration:underline}
+
+/* Shared team identity marks for fixtures and results */
+.fixture-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.fixture-team-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;text-align:center}
+.fixture-team-side>b{font-size:clamp(11px,2.8vw,14px);line-height:1.2;overflow-wrap:anywhere}
+.team-logo-frame{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;border-radius:14px;background:#fff;border:1px solid rgba(31,95,191,.12);padding:5px;overflow:hidden}
+.team-logo-frame img{display:block;width:100%;height:100%;object-fit:contain}
+.team-logo-placeholder{display:grid;place-items:center;width:100%;height:100%;border-radius:9px;background:#f3f1eb;color:#9c9c94;font-weight:800}
+.team-logo-admin-list{display:grid;gap:10px;margin-top:14px}
+.team-logo-admin-item{display:flex;align-items:center;gap:12px;min-width:0}
+.team-logo-admin-item img{width:54px;height:54px;object-fit:contain;background:#fff;border:1px solid rgba(31,95,191,.12);border-radius:12px;padding:5px}
+.team-logo-admin-item span{display:grid;gap:4px;min-width:0}
+.team-logo-admin-item small{overflow-wrap:anywhere}
+@media(max-width:380px){.fixture-teams{gap:6px}.fixture-team-side .team-logo-frame{width:40px!important;height:40px!important}.fixture-team-side>b{font-size:11px}}
