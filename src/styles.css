@@ -686,3 +686,47 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 .home-match-logo-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:12px}.home-match-logo-pair>div,.home-scoreboard>div{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center}.home-match-logo-pair b,.home-scoreboard b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}.home-match-logo-pair>small{font-weight:800;color:var(--muted,#9c9c94)}.home-scoreboard .team-logo-frame{margin-bottom:2px}
 
 .team-matchup{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:10px 0}.team-matchup>div{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center}.team-matchup b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}.team-admin-heading{display:flex;align-items:center;gap:10px}.team-admin-heading>span{display:grid;gap:3px;min-width:0}
+
+
+/* Sport hub: season tiles, active squad and live player leaderboard */
+.sport-season-squad-meta{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}
+.sport-season-squad-meta span{padding:6px 9px;border-radius:8px;background:#edf3fb;color:#1f5fbf;font-size:10px;font-weight:750}
+.sport-leaderboard-note{margin:-3px 0 12px;color:var(--muted);font-size:11px;line-height:1.5}
+.sport-leaderboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sport-leaderboard-card{position:relative;display:flex;min-width:0;flex-direction:column;align-items:center;gap:7px;padding:15px 9px 12px;border:1px solid #e4eaf2;border-radius:15px;background:#fff;text-align:center;box-shadow:0 5px 16px #102b4a08}
+.sport-leaderboard-card>img,.sport-leaderboard-avatar{width:66px;height:66px;flex:0 0 66px;object-fit:cover;border-radius:50%;background:#edf3fb;color:#1f5fbf;display:grid;place-items:center;font-size:22px;font-weight:800}
+.sport-leaderboard-number{position:absolute;top:8px;left:8px;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#1f5fbf;color:#fff;font-size:12px;font-weight:900}
+.sport-leaderboard-rank-1{border-color:#e2c46a;background:linear-gradient(180deg,#fffaf0,#fff 65%)}
+.sport-leaderboard-rank-1 .sport-leaderboard-number{background:#d6a72b;color:#17233a}
+.sport-leaderboard-card>b{font-size:11px;line-height:1.25;color:var(--navy);overflow-wrap:anywhere}
+.sport-leaderboard-card>small{min-height:30px;color:var(--muted);font-size:9px;line-height:1.4}
+.sport-leaderboard-card>strong{font-size:14px;color:#1f5fbf;font-variant-numeric:tabular-nums}
+.sport-leaderboard-card>a{display:flex;align-items:center;gap:2px;color:#1f5fbf;font-size:9px;font-weight:800;text-decoration:none}
+.sport-season-tile,.sport-competition-tile{overflow:hidden;border:1px solid #e2e9f2;border-radius:15px;background:#fff;margin:0 0 10px;box-shadow:0 4px 14px #102b4a08}
+.sport-season-tile>summary,.sport-competition-tile>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:14px}
+.sport-season-tile>summary::-webkit-details-marker,.sport-competition-tile>summary::-webkit-details-marker{display:none}
+.sport-season-tile>summary>span,.sport-competition-tile>summary>span{display:grid;gap:4px;min-width:0}
+.sport-season-tile>summary small,.sport-competition-tile>summary small{font-size:9px;font-weight:850;letter-spacing:.65px;color:#1f5fbf;text-transform:uppercase}
+.sport-season-tile>summary b{font-size:16px;color:var(--navy)}
+.sport-season-tile>summary em,.sport-competition-tile>summary em{font-size:10px;color:var(--muted);font-style:normal}
+.sport-season-tile>summary>svg,.sport-competition-tile>summary>svg{flex:0 0 auto;color:#1f5fbf;transition:transform .2s}
+.sport-season-tile[open]>summary>svg,.sport-competition-tile[open]>summary>svg{transform:rotate(90deg)}
+.sport-season-competitions{padding:0 10px 10px;background:#f7f9fc}
+.sport-competition-tile{margin:8px 0 0;border-radius:12px}
+.sport-competition-tile>summary{padding:12px}
+.sport-competition-tile>summary b{font-size:13px;color:var(--navy);overflow-wrap:anywhere}
+.sport-competition-detail{padding:0 12px 14px;border-top:1px solid #edf1f5}
+.sport-competition-detail>p{font-size:11px;line-height:1.5;color:var(--muted)}
+.sport-competition-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.sport-competition-detail-grid>div{display:grid;gap:4px;padding:9px 7px;border-radius:9px;background:#f3f6fa;text-align:center}
+.sport-competition-detail-grid b{font-size:18px;color:var(--navy)}
+.sport-competition-detail-grid small{font-size:9px;color:var(--muted)}
+.sport-detail-block{margin-top:14px}
+.sport-detail-block h4{margin:0 0 8px;font-size:12px;color:var(--navy)}
+.sport-detail-match,.sport-detail-squad{display:grid;gap:5px;padding:10px 0;border-top:1px solid #edf1f5}
+.sport-detail-match>b{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--navy)}
+.sport-detail-match>b strong{white-space:nowrap;color:#1f5fbf}
+.sport-detail-match>small,.sport-detail-squad>span{font-size:10px;line-height:1.5;color:var(--muted)}
+.sport-detail-squad>b{font-size:11px;color:var(--navy)}
+@media(max-width:430px){.sport-leaderboard-grid{gap:6px}.sport-leaderboard-card{padding:13px 6px 10px;gap:6px}.sport-leaderboard-card>img,.sport-leaderboard-avatar{width:54px;height:54px;flex-basis:54px}.sport-leaderboard-card>b{font-size:10px}.sport-leaderboard-card>small{font-size:8px}.sport-leaderboard-card>strong{font-size:12px}.sport-leaderboard-card>a{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.sport-season-tile>summary>svg,.sport-competition-tile>summary>svg{transition:none}}
