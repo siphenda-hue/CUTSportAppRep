@@ -1268,6 +1268,7 @@ function AdminTeamSeasons({roles=[],user}) {
  const [teams,setTeams]=useState([]),[teamId,setTeamId]=useState(""),[seasons,setSeasons]=useState([]),[seasonId,setSeasonId]=useState("");
  const [athletes,setAthletes]=useState([]),[members,setMembers]=useState([]),[seasonLabel,setSeasonLabel]=useState(""),[startsOn,setStartsOn]=useState(""),[endsOn,setEndsOn]=useState(""),[athleteId,setAthleteId]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [logoEntries,setLogoEntries]=useState([]),[logoForm,setLogoForm]=useState({team_name:"",aliases:"",logo_url:""}),[logoEditing,setLogoEditing]=useState(null);
  const [announcementTitle,setAnnouncementTitle]=useState("Our squad is set!"),[announcementMessage,setAnnouncementMessage]=useState("Congratulations to every athlete selected to represent CUT Sport. We look forward to seeing you represent The Blues with pride.");
  const [socialPlatform,setSocialPlatform]=useState("Instagram"),[socialFormat,setSocialFormat]=useState("Post"),[socialDate,setSocialDate]=useState(localDateKey()),[socialTime,setSocialTime]=useState("18:00"),[socialIdea,setSocialIdea]=useState(""),[socialCaption,setSocialCaption]=useState(""),[socialPlan,setSocialPlan]=useState([]),[socialLoading,setSocialLoading]=useState(false),[socialSaving,setSocialSaving]=useState(false),[socialAssets,setSocialAssets]=useState([]),[socialAssetId,setSocialAssetId]=useState("");
  const superAdmin=roles.includes("super_admin"),sportAdmin=roles.includes("sport_admin"),canReview=superAdmin||sportAdmin;
@@ -3499,6 +3500,8 @@ function AdminTeams({roles,user}) {
   if(s.error||t.error||ft.error||st.error){setError(s.error?.message||t.error?.message||ft.error?.message||st.error?.message);setBusy(false);return}
   setSports(s.data||[]);setTeams(t.data||[]);setTeamTallies(ft.data||[]);setStaffProfiles(st.data||[]);
   if(superAdmin){
+   const {data:logoData,error:logoError}=await supabase.from("team_logo_registry").select("id,team_key,team_name,aliases,logo_url,storage_path").order("team_name");
+   if(logoError)setError(logoError.message);else setLogoEntries(logoData||[]);
    const [a,sp,pr]=await Promise.all([
     supabase.from("sport_admin_assignments").select("id,admin_profile_id,sport_id,team_id,assignment_role,starts_on,ends_on,is_active,created_at").order("created_at",{ascending:false}),
     supabase.from("sport_admin_profiles").select("profile_id,job_title,department,employment_status"),
@@ -3581,6 +3584,19 @@ function AdminTeams({roles,user}) {
   }
   setBusy(false);
  }
+ async function saveTeamLogo(e){
+  e.preventDefault();if(!superAdmin||!supabase)return;
+  const teamName=logoForm.team_name.trim(),logoUrl=logoForm.logo_url.trim();
+  if(!teamName||!/^https?:\\/\\//i.test(logoUrl)){setError("Enter a team or institution name and a valid public logo URL.");return;}
+  const key=teamName.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const payload={team_key:key,team_name:teamName,aliases:logoForm.aliases.split(",").map(x=>x.trim()).filter(Boolean),logo_url:logoUrl,storage_path:logoUrl.includes("/institution-logos/")?decodeURIComponent(logoUrl.split("/institution-logos/")[1].split("?")[0]):null,source_bucket:"institution-logos",updated_by:user?.id||null,updated_at:new Date().toISOString()};
+  setBusy(true);setError("");setNotice("");
+  const result=logoEditing?await supabase.from("team_logo_registry").update(payload).eq("id",logoEditing).select("id").maybeSingle():await supabase.from("team_logo_registry").upsert(payload,{onConflict:"team_key"}).select("id").maybeSingle();
+  if(result.error)setError(result.error.message);else if(!result.data)setError("No logo assignment was saved. Confirm super-admin access.");else{setLogoForm({team_name:"",aliases:"",logo_url:""});setLogoEditing(null);setNotice("Team logo assignment saved. It will be used wherever this team appears.");const {data}=await supabase.from("team_logo_registry").select("id,team_key,team_name,aliases,logo_url,storage_path").order("team_name");setLogoEntries(data||[]);}
+  setBusy(false);
+ }
+ function editTeamLogo(entry){setLogoEditing(entry.id);setLogoForm({team_name:entry.team_name,aliases:(entry.aliases||[]).join(", "),logo_url:entry.logo_url});}
+ async function deleteTeamLogo(entry){if(!superAdmin||!supabase)return;if(!window.confirm("Remove this team logo assignment? The original image in storage will not be deleted."))return;setBusy(true);const {error}=await supabase.from("team_logo_registry").delete().eq("id",entry.id);if(error)setError(error.message);else{setLogoEntries(old=>old.filter(x=>x.id!==entry.id));setNotice("Logo assignment removed. The stored image remains untouched.");}setBusy(false);}
  async function saveAssignment(e){
   e.preventDefault();if(!superAdmin||!supabase)return;
   if(!selectedStaff||!assignmentSport){setError("Choose a staff profile and sport.");return}
@@ -3613,6 +3629,20 @@ function AdminTeams({roles,user}) {
     <div className="review-actions"><button className="btn primary" disabled={busy}>{busy?"Saving…":editing?"Save team":"Create team"}</button>{editing&&<button type="button" onClick={reset}>Cancel</button>}</div>
    </form>
   </Section>
+  {superAdmin&&<Section title="Team & institution logo assignments">
+   <p className="muted">Assign one official image to a team, university or opponent. Use aliases to cover spelling variations (for example, “UFS Kovsies, UFS Shimlas”). This assignment is shared across fixtures and results. Images remain in the institution-logos bucket in the linked storage project.</p>
+   <form className="form-card" onSubmit={saveTeamLogo}>
+    <label>Team / institution name<input required maxLength="120" value={logoForm.team_name} onChange={e=>setLogoForm({...logoForm,team_name:e.target.value})} placeholder="e.g. University of Cape Town"/></label>
+    <label>Other names / aliases<input maxLength="500" value={logoForm.aliases} onChange={e=>setLogoForm({...logoForm,aliases:e.target.value})} placeholder="Comma-separated: UCT, Ikeys"/></label>
+    <label>Choose an existing bucket image<select value="" onChange={e=>{if(e.target.value)setLogoForm({...logoForm,logo_url:"https://catyedxfusffvbjfushb.supabase.co/storage/v1/object/public/institution-logos/"+encodeURIComponent(e.target.value).replace(/%2F/g,"/")})}}>
+     <option value="">Select uploaded image…</option>
+     {["A70D7989-3EFE-42A0-A04A-11921EF7C77E_L0_001-07_07_2026, 20_05_11.png","Canva - download.png","CUT New Logo w.png","CUT New Logo.png","cut-header-logo.PNG","cut-seal.PNG","D4C82A4A-DEEE-4D5C-A99C-321A87D06493.png","E6907A92-DCE1-4915-BF43-5C83894326E7_L0_001-13_09_2026, 15_48_24.jpeg","IMG_0347.png","IMG_1040.png","IMG_1442.jpeg","IMG_9520.png","NMU.png","NWU Eagles.png","NWU.png","SU Maties Sport.png","SU.png","UFS.png","UJ.png","UP-Tuks.png","Wits.png"].map(name=><option key={name} value={name}>{name}</option>)}
+    </select></label>
+    <label>Public logo URL<input required type="url" value={logoForm.logo_url} onChange={e=>setLogoForm({...logoForm,logo_url:e.target.value})} placeholder="https://…/institution-logos/logo.png"/></label>
+    <div className="review-actions"><button className="btn primary" disabled={busy}>{busy?"Saving…":logoEditing?"Update logo assignment":"Save logo assignment"}</button>{logoEditing&&<button type="button" disabled={busy} onClick={()=>{setLogoEditing(null);setLogoForm({team_name:"",aliases:"",logo_url:""})}}>Cancel</button>}</div>
+   </form>
+   <div className="team-logo-admin-list">{logoEntries.map(entry=><article className="performance-record" key={entry.id}><div className="performance-record-head"><div className="team-logo-admin-item"><img src={entry.logo_url} alt="" onError={e=>{e.currentTarget.style.opacity=".25"}}/><span><b>{entry.team_name}</b><small>{(entry.aliases||[]).join(" · ")||"No aliases"}</small></span></div></div><small className="muted">{entry.storage_path||entry.logo_url}</small><div className="review-actions"><button type="button" disabled={busy} onClick={()=>editTeamLogo(entry)}>Edit</button><button type="button" disabled={busy} onClick={()=>deleteTeamLogo(entry)}>Remove assignment</button></div></article>)}</div>
+  </Section>}
   <Section title="Team directory">{teams.length?teams.map(t=><article className="performance-record" key={t.id}><div className="performance-record-head"><div><b>{t.name}</b><small>{t.sports?.name||"Sport"} · {t.category||"Category not set"} · {t.season||"Season not set"}</small></div><span className={"order-status "+(t.is_active?"is-paid":"")}>{t.is_active?"Active":"Archived"}</span></div>{t.coach_name&&<p className="muted">Coach: {t.coach_name}</p>}{teamTallies.filter(x=>x.team_id===t.id).map(x=><p className="muted" key={x.team_id}>{x.competition_name||"Competition"} · {x.matches_listed} matches listed · {x.completed_matches} completed · {x.wins} W / {x.draws} D / {x.losses} L{x.undated_match_records? " · "+x.undated_match_records+" undated archive record(s)":""}</p>)}<div className="review-actions"><button type="button" disabled={busy} onClick={()=>edit(t)}>Edit</button><button type="button" disabled={busy} onClick={()=>archiveTeam(t)}>{t.is_active?"Archive team":"Restore team"}</button></div></article>):<Empty title={busy?"Loading teams":"No teams created"} body="Create the first squad above. Existing athlete and fixture records are preserved when a team is archived."/>}</Section>
   <Section title={staffEditing?"Edit public staff profile":"Public staff profiles"}>
    <p className="muted">Publish approved names, roles, biographies and portraits. Images are stored in CUT Sport media storage; private email addresses, phone numbers and student details are never included in this public directory.</p>
