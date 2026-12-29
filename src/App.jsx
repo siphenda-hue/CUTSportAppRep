@@ -775,10 +775,13 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
  const fs=fixtures.filter(f=>f.sport_id===s?.id&&isCutSportTeamName(f.teams?.name));
  const as=articles.filter(a=>a.sport_id===s?.id);
  const currentOrMostRecent=(()=>{
-  const current=seasonRows.filter(x=>x.status==="in_progress"&&((x.starts_on&&new Date(x.starts_on).getFullYear()===currentYear)||(x.ends_on&&new Date(x.ends_on).getFullYear()===currentYear)||String(x.season_label||"").includes(String(currentYear))));
-  const candidates=current.length?current:seasonRows.slice().sort((a,b)=>String(b.starts_on||b.created_at||"").localeCompare(String(a.starts_on||a.created_at||"")));
-  const chosen=candidates.length?candidates:(seasonRows.filter(x=>x.status!=="draft").slice().sort((a,b)=>String(b.starts_on||b.created_at||"").localeCompare(String(a.starts_on||a.created_at||""))));
-  return chosen.filter(x=>x.status!=="draft");
+  const inProgress=seasonRows.filter(x=>x.status==="in_progress");
+  const current=inProgress.filter(x=>(x.starts_on&&new Date(x.starts_on).getFullYear()===currentYear)||(x.ends_on&&new Date(x.ends_on).getFullYear()===currentYear)||String(x.season_label||"").includes(String(currentYear)));
+  if(current.length)return current;
+  const candidates=(inProgress.length?inProgress:seasonRows.filter(x=>x.status!=="draft")).slice().sort((a,b)=>String(b.starts_on||b.created_at||"").localeCompare(String(a.starts_on||a.created_at||"")));
+  const latestByTeam=new Map();
+  candidates.forEach(x=>{if(!latestByTeam.has(x.team_id))latestByTeam.set(x.team_id,x)});
+  return [...latestByTeam.values()];
  })();
  const currentMembers=currentOrMostRecent.flatMap(season=>(season.team_hub_season_members||[]).filter(m=>["selected","retained"].includes(m.membership_status)).map(m=>({ ...m, season, team:season.teams })));
  const playerIdentity=row=>row.player_profile_id||row.player_profiles?.id||null;
