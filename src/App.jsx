@@ -1418,7 +1418,6 @@ function PlayerProfilePage({user,roles=[]}) {
       {["instagram","tiktok","facebook"].map(platform=>{const value=publicDetails?.[platform+"_handle"];const href=socialHref(platform,value);return value&&href?<a key={platform} href={href} target="_blank" rel="noopener noreferrer" className={"player-social-link player-social-"+platform}><span>{platform==="instagram"?"Instagram":platform==="tiktok"?"TikTok":"Facebook"}</span><b>{value.startsWith("@")||value.startsWith("https://")?value:"@"+value}</b><span aria-hidden="true">↗</span></a>:null;})}
       {!["instagram","tiktok","facebook"].some(platform=>publicDetails?.[platform+"_handle"]&&socialHref(platform,publicDetails[platform+"_handle"]))&&<p className="muted">No social media accounts linked yet.</p>}
     </div>}
-    {player.claimed_by===user?.id&&player.claimed_at&&!detailsEditing&&<button type="button" className="btn secondary player-edit-details" onClick={()=>setDetailsEditing(true)}>Add or update bio & social links</button>}
     {!user&&<small className="muted">Sign in and claim your verified player profile to add your bio and social links.</small>}
     </div>
    </div></Section>
