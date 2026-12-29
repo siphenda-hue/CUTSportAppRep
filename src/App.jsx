@@ -733,16 +733,108 @@ function CompetitionSportCard({competition,sport}) {
 function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}) {
  const {slug}=useParams();
  const s=sports.find(x=>x.slug===slug);
+ const currentYear=new Date().getFullYear();
+ const [seasonRows,setSeasonRows]=useState([]);
+ const [leaderboardStats,setLeaderboardStats]=useState([]);
+ const [leaderboardAwards,setLeaderboardAwards]=useState([]);
+ const [competitionHonours,setCompetitionHonours]=useState([]);
+ const [hubBusy,setHubBusy]=useState(false);
+ const [hubError,setHubError]=useState("");
+ const [refresh,setRefresh]=useState(0);
+ useEffect(()=>{
+  if(!s?.id||!supabase)return;
+  let active=true;
+  const load=async()=>{
+   setHubBusy(true);setHubError("");
+   const [seasonResult,statsResult,awardsResult,honoursResult]=await Promise.all([
+    supabase.from("team_hub_seasons").select("id,team_id,sport_id,season_label,status,starts_on,ends_on,created_at,team_name_snapshot,team_category_snapshot,teams(name,category,image_url),team_hub_season_members(id,membership_status,player_name,position,squad_number,athlete_id,player_profile_id,athletes(id,full_name,preferred_name,photo_url,player_profile_id,player_profiles(id,full_name,display_name,photo_path,photo_approved_at)))").eq("sport_id",s.id).order("starts_on",{ascending:false,nullsFirst:false}).limit(500),
+    supabase.from("player_match_statistics").select("id,player_name,player_profile_id,match_date,metrics,competition_id,fixture_id,player_profiles(id,full_name,display_name,photo_path,photo_approved_at)").eq("sport_id",s.id).eq("approval_status","approved").gte("match_date",currentYear+"-01-01").lte("match_date",currentYear+"-12-31").not("player_profile_id","is",null).limit(3000),
+    supabase.from("player_awards").select("id,player_name,player_profile_id,award_title,award_category,season,award_date,competition_id,player_profiles(id,full_name,display_name,photo_path,photo_approved_at)").eq("sport_id",s.id).eq("approval_status","approved").gte("award_date",currentYear+"-01-01").lte("award_date",currentYear+"-12-31").not("player_profile_id","is",null).limit(1500),
+    supabase.from("competition_honours").select("id,competition_id,winning_team,achievement_type,season,approval_status,competitions(name,season,sport_id)").eq("approval_status","approved").limit(500)
+   ]);
+   if(!active)return;
+   const failed=[seasonResult,statsResult,awardsResult,honoursResult].filter(x=>x.error);
+   if(failed.length)setHubError("Some season or performance information could not be loaded. Please refresh to try again.");
+   setSeasonRows(seasonResult.data||[]);
+   setLeaderboardStats(statsResult.data||[]);
+   setLeaderboardAwards(awardsResult.data||[]);
+   setCompetitionHonours((honoursResult.data||[]).filter(x=>x.competitions?.sport_id===s.id));
+   setHubBusy(false);
+  };
+  load();
+  const channel=supabase.channel("sport-hub-live:"+s.id)
+   .on("postgres_changes",{event:"*",schema:"public",table:"team_hub_seasons",filter:"sport_id=eq."+s.id},()=>setRefresh(v=>v+1))
+   .on("postgres_changes",{event:"*",schema:"public",table:"player_match_statistics",filter:"sport_id=eq."+s.id},()=>setRefresh(v=>v+1))
+   .on("postgres_changes",{event:"*",schema:"public",table:"player_awards",filter:"sport_id=eq."+s.id},()=>setRefresh(v=>v+1))
+   .on("postgres_changes",{event:"*",schema:"public",table:"competition_honours"},()=>setRefresh(v=>v+1))
+   .subscribe();
+  return()=>{active=false;supabase.removeChannel(channel)};
+ },[s?.id,refresh,currentYear]);
  const ts=teams.filter(t=>t.sport_id===s?.id&&isCutSportTeamName(t.name));
- const cs=competitions.filter(c=>c.sport_id===s?.id&&hasCutSportParticipation(c));
+ const cs=competitions.filter(c=>c.sport_id===s?.id).sort((a,b)=>String(b.season||b.start_date||"").localeCompare(String(a.season||a.start_date||""),undefined,{numeric:true})||a.name.localeCompare(b.name));
  const fs=fixtures.filter(f=>f.sport_id===s?.id&&isCutSportTeamName(f.teams?.name));
  const as=articles.filter(a=>a.sport_id===s?.id);
- const players=athletes.filter(a=>a.sport_id===s?.id&&(!a.teams?.name||isCutSportTeamName(a.teams.name))).sort((a,b)=>Number(b.is_featured)-Number(a.is_featured)||String(a.preferred_name||a.full_name).localeCompare(String(b.preferred_name||b.full_name)));
+ const currentOrMostRecent=(()=>{
+  const current=seasonRows.filter(x=>x.status==="in_progress"&&((x.starts_on&&new Date(x.starts_on).getFullYear()===currentYear)||(x.ends_on&&new Date(x.ends_on).getFullYear()===currentYear)||String(x.season_label||"").includes(String(currentYear))));
+  const candidates=current.length?current:seasonRows.slice().sort((a,b)=>String(b.starts_on||b.created_at||"").localeCompare(String(a.starts_on||a.created_at||"")));
+  const chosen=candidates.length?candidates:(seasonRows.filter(x=>x.status!=="draft").slice().sort((a,b)=>String(b.starts_on||b.created_at||"").localeCompare(String(a.starts_on||a.created_at||""))));
+  return chosen.filter(x=>x.status!=="draft");
+ })();
+ const currentMembers=currentOrMostRecent.flatMap(season=>(season.team_hub_season_members||[]).filter(m=>["selected","retained"].includes(m.membership_status)).map(m=>({ ...m, season, team:season.teams })));
+ const playerIdentity=row=>row.player_profile_id||row.player_profiles?.id||null;
+ const displayName=row=>row.player_profiles?.display_name||row.player_profiles?.full_name||row.player_name||"CUT athlete";
+ const imageFor=row=>{
+  const profile=row.player_profiles;
+  if(profile?.photo_path&&profile.photo_approved_at&&supabase)return supabase.storage.from("player-profile-photos").getPublicUrl(profile.photo_path).data.publicUrl;
+  const athlete=athletes.find(a=>a.player_profile_id===playerIdentity(row));
+  return athlete?.photo_url||null;
+ };
+ const metricKeys=[...new Set(leaderboardStats.flatMap(r=>Object.entries(r.metrics||{}).filter(([,v])=>typeof v==="number"&&Number.isFinite(v)).map(([k])=>k)))];
+ const percentile=(value,values)=>{
+  if(values.length<2)return 0.5;
+  const below=values.filter(v=>v<value).length, equal=values.filter(v=>v===value).length;
+  return (below+(equal-1)/2)/(values.length-1);
+ };
+ const performance=new Map();
+ leaderboardStats.forEach(record=>{
+  const id=playerIdentity(record);if(!id)return;
+  const metricScores=metricKeys.flatMap(key=>{
+   const value=record.metrics?.[key];
+   if(typeof value!=="number"||!Number.isFinite(value))return [];
+   const values=leaderboardStats.map(r=>r.metrics?.[key]).filter(v=>typeof v==="number"&&Number.isFinite(v));
+   return [percentile(value,values)*100];
+  });
+  if(!metricScores.length)return;
+  const item=performance.get(id)||{id,name:displayName(record),profile:record.player_profiles,score:0,appearances:0,statScore:0,mvp:0,motm:0,records:0};
+  item.score+=metricScores.reduce((a,b)=>a+b,0)/metricScores.length;
+  item.appearances++;item.statScore+=metricScores.reduce((a,b)=>a+b,0)/metricScores.length;item.records++;
+  performance.set(id,item);
+ });
+ leaderboardAwards.forEach(award=>{
+  const id=playerIdentity(award);if(!id)return;
+  const label=(String(award.award_title||"")+" "+String(award.award_category||"")).toLowerCase();
+  const isMvp=/\bmvp\b|most valuable/.test(label),isMotm=/\bmotm\b|man of the match|player of the match/.test(label);
+  if(!isMvp&&!isMotm)return;
+  const item=performance.get(id)||{id,name:displayName(award),profile:award.player_profiles,score:0,appearances:0,statScore:0,mvp:0,motm:0,records:0};
+  if(isMvp){item.mvp++;item.score+=5}
+  if(isMotm){item.motm++;item.score+=3}
+  performance.set(id,item);
+ });
+ const topPlayers=[...performance.values()].filter(p=>p.appearances||p.mvp||p.motm).map(p=>({...p,photo:imageFor({player_profile_id:p.id,player_profiles:p.profile})})).sort((a,b)=>b.score-a.score||b.mvp-a.mvp||b.motm-a.motm||b.appearances-a.appearances||a.name.localeCompare(b.name)).slice(0,3);
+ const seasonGroups=[...new Map(cs.map(c=>[String(c.season||((c.start_date||"").slice(0,4))||"Season to be confirmed"),String(c.season||((c.start_date||"").slice(0,4))||"Season to be confirmed")])).values()];
+ const groupedCompetitions=seasonGroups.map(label=>({label,items:cs.filter(c=>String(c.season||((c.start_date||"").slice(0,4))||"Season to be confirmed")===label)}));
+ const dateText=value=>value?new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"short",year:"numeric"}).format(new Date(value)):"Date TBC";
  return <><main className="sport-hub-page">{s?<><header className="sport-hub-header"><Link to="/sport" aria-label="All sport codes"><ArrowLeft size={18}/></Link><SportCodeIcon sport={s} size={25}/><div><small>CUT SPORT · THE BLUES</small><h1>{s.name}</h1></div></header><section className="sport-hub-intro"><span className="eyebrow">SPORT CODE</span><p>{s.description||"Follow teams, competitions and stories from this CUT Sport code."}</p></section>
- <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Competitions</h2><span>{cs.length} {cs.length===1?"competition":"competitions"}</span></div>{cs.length?cs.map(c=><CompetitionSportCard key={c.id} competition={c} sport={s}/>):<Empty title="Competition details coming soon" body="Official competition names, dates and venues will appear here when published."/>}</section>
- <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Teams & squads</h2><span>{ts.length} teams</span></div>{ts.length?<div className="sport-hub-list">{ts.map(t=><article className="sport-hub-list-card" key={t.id}><TeamLogo name={t.name} logos={teamLogos} fallbackUrl={t.image_url} size={54}/><div><b>{t.name}</b><small>{[t.category,t.season].filter(Boolean).join(" · ")||"CUT Sport team"}</small>{t.coach_name&&<small>Coach: {t.coach_name}</small>}<small>{players.filter(a=>a.team_id===t.id).length} approved athlete profiles</small></div></article>)}</div>:<Empty title="Team details coming soon" body="Official team names and squad information will appear here when published by CUT Sport staff."/>}</section>
- <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Athletes & squads</h2><span>{players.length} profiles</span></div>{players.length?<div className="sport-hub-list">{players.map(a=><Link className="sport-hub-athlete" to={a.player_profile_id?"/players/"+a.player_profile_id:"/players"} key={a.id}>{a.photo_url?<img src={a.photo_url} alt={a.full_name}/>:<span className="athlete-avatar">{(a.preferred_name||a.full_name).slice(0,1)}</span>}<span><b>{a.preferred_name||a.full_name}</b><small>{a.position||"CUT athlete"}{a.squad_number?" · #"+a.squad_number:""}</small>{a.teams?.name&&<small>{a.teams.name}</small>}</span><ChevronRight size={17}/></Link>)}</div>:<Empty title="Squad information coming soon" body="Approved athlete profiles will appear here once published by CUT Sport staff."/>}</section>
- <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Fixtures</h2><span>{fs.length} records</span></div>{fs.length?fs.map(f=><Fixture key={f.id} f={f} teamLogos={teamLogos}/>):<Empty title="No verified fixtures yet" body="Fixture details will be added by CUT Sport staff."/>}</section>
+ {hubError&&<div className="data-sync-error" role="alert"><p>{hubError}</p><button className="btn secondary" onClick={()=>setRefresh(v=>v+1)}>Refresh</button></div>}
+ <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>{currentOrMostRecent.some(x=>x.status==="in_progress")?"Current season squad":"Most recent season squad"}</h2><span>{currentMembers.length} players</span></div>
+  {hubBusy&&!seasonRows.length?<p className="muted">Loading current season registrations…</p>:currentMembers.length?<><div className="sport-season-squad-meta">{currentOrMostRecent.map(x=><span key={x.id}>{x.season_label} · {x.teams?.name||x.team_name_snapshot||"CUT team"}</span>)}</div><div className="sport-hub-list">{currentMembers.map(m=>{const a=m.athletes||{};const p=a.player_profiles||{};const photo=p.photo_path&&p.photo_approved_at&&supabase?supabase.storage.from("player-profile-photos").getPublicUrl(p.photo_path).data.publicUrl:a.photo_url;const id=m.player_profile_id||a.player_profile_id||p.id;const name=p.display_name||p.full_name||a.preferred_name||a.full_name||m.player_name||"CUT athlete";return <Link className="sport-hub-athlete" to={id?"/players/"+id:"/players"} key={m.id}>{photo?<img src={photo} alt={name}/>:<span className="athlete-avatar">{name.slice(0,1)}</span>}<span><b>{name}</b><small>{m.position||a.position||"CUT athlete"}{m.squad_number||a.squad_number?" · #"+(m.squad_number||a.squad_number):""}</small><small>{m.team?.name||m.season?.team_name_snapshot||"CUT team"} · {m.membership_status==="retained"?"Retained":"Selected"}</small></span><ChevronRight size={17}/></Link>})}</div></>:<Empty title="Current squad not published yet" body="The active or most recently submitted season squad will appear here once team registrations are published."/>}
+ </section>
+ <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Top performers · {currentYear}</h2><span>Live leaderboard</span></div><p className="sport-leaderboard-note">Rankings combine approved match-statistic performance with verified MVP and MOTM awards across this sport code.</p>{topPlayers.length?<div className="sport-leaderboard-grid">{[0,1,2].map((rank)=>{const p=topPlayers[rank];return <article className={"sport-leaderboard-card sport-leaderboard-rank-"+(rank+1)} key={p?.id||rank}>{p?<><span className="sport-leaderboard-number">{rank+1}</span>{p.photo?<img src={p.photo} alt={p.name}/>:<span className="sport-leaderboard-avatar">{p.name.slice(0,1)}</span>}<b>{p.name}</b><small>{p.appearances} statistical appearances · {p.mvp} MVP · {p.motm} MOTM</small><strong>{p.score.toFixed(1)} pts</strong><Link to={"/players/"+p.id}>View player profile <ChevronRight size={13}/></Link></>:<><span className="sport-leaderboard-number">{rank+1}</span><span className="sport-leaderboard-avatar">—</span><b>Awaiting verified records</b><small>Player will appear when an approved statistic or award is recorded.</small></>}</article>})}</div>:<Empty title="Leaderboard awaiting verified records" body="Approved match statistics and MVP/MOTM awards will determine the top three players."/>}</section>
+ <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Seasons & competitions</h2><span>{cs.length} competitions</span></div>{groupedCompetitions.length?groupedCompetitions.map(group=><details className="sport-season-tile" key={group.label}><summary><span><small>SEASON</small><b>{group.label}</b><em>{group.items.length} {group.items.length===1?"competition":"competitions"}</em></span><ChevronRight size={19}/></summary><div className="sport-season-competitions">{group.items.map(c=>{const compFixtures=fs.filter(f=>f.competition_id===c.id);const matches=c.competition_matches||[];const squads=c.competition_squads||[];const honours=competitionHonours.filter(h=>h.competition_id===c.id);return <details className="sport-competition-tile" key={c.id}><summary><span><small>{c.status||"Competition"} · {c.season||group.label}</small><b>{c.name}</b><em>{[dateText(c.start_date),dateText(c.end_date),c.venue].filter((v,i)=>i===0||c.end_date||c.venue).join(" – ")}</em></span><ChevronRight size={17}/></summary><div className="sport-competition-detail"><p>{c.description||"Competition details and official records."}</p><div className="sport-competition-detail-grid"><div><b>{compFixtures.length+matches.length}</b><small>Fixtures & results</small></div><div><b>{squads.length}</b><small>Team sheets</small></div><div><b>{honours.length}</b><small>Achievements</small></div></div>
+ {compFixtures.length||matches.length?<div className="sport-detail-block"><h4>Fixtures & results</h4>{compFixtures.map(f=><Fixture key={f.id} f={f} teamLogos={teamLogos}/>)}{matches.filter(m=>!compFixtures.some(f=>f.competition_match_id===m.id)).map(m=><article className="sport-detail-match" key={m.id}><b>{m.home_team} <strong>{m.home_score??"–"} : {m.away_score??"–"}</strong> {m.away_team}</b><small>{dateText(m.starts_at)} · {m.match_status||"Scheduled"}{m.venue?" · "+m.venue:""}</small></article>)}</div>:<div className="sport-detail-block"><h4>Fixtures & results</h4><p className="muted">No fixtures or results published for this competition yet.</p></div>}
+ {squads.length?<div className="sport-detail-block"><h4>Team sheets</h4>{squads.map(sq=><div className="sport-detail-squad" key={sq.id}><b>{sq.team_name} · {sq.squad_label||"Official squad"}</b>{(sq.competition_squad_members||[]).sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(member=><span key={member.id}>{member.player_profiles?.display_name||member.player_profiles?.full_name||member.player_name}{member.squad_number?" · #"+member.squad_number:""}{member.is_captain?" · Captain":member.is_vice_captain?" · Vice-captain":""}</span>)}</div>)}</div>:null}
+ {honours.length?<div className="sport-detail-block"><h4>Achievements</h4>{honours.map(h=><p key={h.id}><b>{h.winning_team}</b> · {String(h.achievement_type||"achievement").replaceAll("_"," ")}{h.season?" · "+h.season:""}</p>)}</div>:<div className="sport-detail-block"><h4>Achievements</h4><p className="muted">No approved achievements recorded yet.</p></div>}
+ </div></details>})}</div></details>):<Empty title="No competition seasons published" body="Season and competition tiles will appear here as official records are added."/>}</section>
  <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>News & highlights</h2><span>{as.length} stories</span></div>{as.length?as.map(a=><StoryCard key={a.id} a={a}/>):<Empty title="No stories published" body="New stories will appear here."/>}</section></>:<Empty title="Sport code not found" body="Choose a sport from the Sport Updates page."/>}</main></>;
 }
 function News({articles}) {return <><Header title="Articles & news"/><main className="page"><h1>Stories that move us.</h1>{articles.length?articles.map(a=><StoryCard key={a.id} a={a}/>):<Empty title="No stories published yet" body="The latest CUT Sport news will appear here."/>}<SocialFeed limit={12}/><SocialChannels/></main></>}
