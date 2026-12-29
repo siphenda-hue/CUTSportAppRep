@@ -624,3 +624,25 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 @media print{.sport-hub-page{padding:0}.sport-save-pdf,.bottom-nav{display:none}}
 
 .sport-tile .sport-code-icon{width:30px;height:30px;flex-basis:30px;border-radius:9px;background:#edf3fb;color:var(--blue)}
+
+
+/* Lightweight CUT Sport running loader */
+.cut-running-indicator{display:block;width:52px;height:38px;flex:none;color:var(--cut-gold,#F5C400);overflow:visible}
+.cut-running-indicator .runner-figure{transform-box:fill-box;transform-origin:center;animation:cut-run-bob .48s ease-in-out infinite alternate}
+.cut-running-indicator .runner-arm,.cut-running-indicator .runner-leg{transform-box:fill-box;transform-origin:top center}
+.cut-running-indicator .runner-arm-front{animation:cut-run-arm-front .48s ease-in-out infinite alternate}
+.cut-running-indicator .runner-arm-back{animation:cut-run-arm-back .48s ease-in-out infinite alternate}
+.cut-running-indicator .runner-leg-front{animation:cut-run-leg-front .48s ease-in-out infinite alternate}
+.cut-running-indicator .runner-leg-back{animation:cut-run-leg-back .48s ease-in-out infinite alternate}
+.cut-running-indicator .runner-motion-lines{animation:cut-run-lines .72s ease-in-out infinite}
+.cut-launch-screen h1{white-space:nowrap;max-width:100%;font-size:clamp(24px,6.4vw,48px);letter-spacing:-.35px}
+.cut-launch-screen .cut-running-indicator{width:46px;height:32px;margin-top:-3px;color:#F5C400}
+.data-sync-note{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.data-sync-note .cut-running-indicator{width:34px;height:26px}
+@keyframes cut-run-bob{from{transform:translateY(1px)}to{transform:translateY(-2px)}}
+@keyframes cut-run-arm-front{from{transform:rotate(-20deg)}to{transform:rotate(24deg)}}
+@keyframes cut-run-arm-back{from{transform:rotate(22deg)}to{transform:rotate(-24deg)}}
+@keyframes cut-run-leg-front{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+@keyframes cut-run-leg-back{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes cut-run-lines{0%,100%{opacity:.45;transform:translateX(2px)}50%{opacity:1;transform:translateX(-1px)}}
+@media(prefers-reduced-motion:reduce){.cut-running-indicator .runner-figure,.cut-running-indicator .runner-arm,.cut-running-indicator .runner-leg,.cut-running-indicator .runner-motion-lines{animation:none!important}.cut-launch-screen{animation:none}}
