@@ -229,7 +229,7 @@ function Home({sports,products,fixtures,articles,events,sponsors,user,dataLoadin
  const daysToGo=next?.starts_at?Math.max(0,Math.ceil((new Date(next.starts_at).getTime()-now)/86400000)):null;
  const todayKey=localDateKey();
  const upcomingEvents=events.filter(e=>e.starts_at&&String(e.starts_at).slice(0,10)>=todayKey).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)).slice(0,3);
- const sportIcons=[Trophy,Users,CalendarDays,ClipboardList,Newspaper,Handshake];
+ 
  return <><Header/><main className="page home-matchday">
   <section className="home-match-hero" aria-labelledby="home-match-title">
    <div className="home-hero-photo-slot" style={heroPhoto?{backgroundImage:`url("${heroPhoto}")`,backgroundSize:"cover",backgroundPosition:"center 35%"}:undefined}><span className="home-photo-tag">CUT SPORT · MATCH DAY</span>{!heroPhoto&&<span className="home-photo-request">CUT Sport · Match Day</span>}</div>
@@ -242,7 +242,7 @@ function Home({sports,products,fixtures,articles,events,sponsors,user,dataLoadin
   </section>
   <Section title="Player profiles" link="/players"><div className="home-sport-grid"><Link className="home-sport-card" to="/players"><span className="home-sport-number">01</span><Users size={22}/><b>Meet our athletes</b><ChevronRight size={16}/></Link></div></Section>
   {user&&<Section title="Your CUT Sport"><div className="personal-quick-grid"><Link to="/my-team"><Users/><b>My team</b><small>Squad & team updates</small></Link><Link to="/notifications"><Bell/><b>Notifications</b><small>Important updates</small></Link><Link to="/performance"><Trophy/><b>My performance</b><small>Stats & achievements</small></Link><Link to="/tickets"><Ticket/><b>My tickets</b><small>Your event passes</small></Link></div></Section>}
-  <Section title="Follow the Blues" link="/sport"><div className="home-sport-grid">{sports.map((s,i)=>{const Icon=sportIcons[i%sportIcons.length];return <Link className="home-sport-card" to={'/sport/'+s.slug} key={s.id}><span className="home-sport-number">{String(i+1).padStart(2,'0')}</span><Icon size={22}/><b>{s.name}</b><ChevronRight size={16}/></Link>})}</div></Section>
+  <Section title="Follow the Blues" link="/sport"><div className="home-sport-grid">{sports.map((s,i)=><Link className="home-sport-card" to={'/sport/'+s.slug} key={s.id}><span className="home-sport-number">{String(i+1).padStart(2,'0')}</span><SportCodeIcon sport={s} size={72} className="home-sport-art"/><b>{s.name}</b><ChevronRight className="home-sport-arrow" size={16}/></Link>)}</div></Section>
   <Section title="Latest stories" link="/news">{dataLoading?<div className="home-story-skeletons"><i/><i/></div>:articles.length?articles.slice(0,3).map(a=><StoryCard key={a.id} a={a}/>):<Empty title="No stories published yet" body="News, results and athlete stories will appear here when approved for publication."/>}</Section>
   <Section title="The Heritage Collection" link="/shop">{dataLoading?<div className="home-story-skeletons"><i/><i/></div>:products.length?<div className="catalogue">{products.slice(0,4).map(p=><ProductCard key={p.id} p={p}/>)}</div>:<Empty title="The shop is being stocked" body="Official products will appear when the catalogue is published."/>}</Section>
   <Section title="Upcoming events" link="/calendar">{dataLoading?<div className="home-story-skeletons"><i/><i/></div>:upcomingEvents.length?upcomingEvents.map(e=><Link to={"/events/"+e.id} className="home-event-row" key={e.id}><span className="home-event-date">{new Date(e.starts_at).toLocaleDateString("en-ZA",{day:"2-digit",month:"short",timeZone:"Africa/Johannesburg"})}</span><span><b>{e.title}</b><small>{dateLabel(e.starts_at)} · {e.venue||"Venue TBC"}</small></span><ChevronRight size={17}/></Link>):<Empty title="No published events yet" body="There are currently no published events in the CUT Sport calendar. New events will appear here once an authorised administrator publishes them."/>}</Section>
@@ -618,16 +618,23 @@ function PublicCompetitionProfile() {
   <small className="muted">Only information published in the CUT Sport competition records is displayed here.</small>
  </main></>;
 }
-const sportIconMap = {
- "athletics-cross-country": Activity,
- athletics: Activity, basketball: CircleDot, cheerleading: Sparkles, cricket: CircleDot,
- "e-sport": Gamepad2, football: Goal, golf: Flag, hockey: Shield, netball: Volleyball,
- rugby: Shield, volleyball: Volleyball
-};
-function SportCodeIcon({sport, size=22}) {
+function SportCodeIcon({sport,size=22,className=""}) {
  const key=String(sport?.slug||sport?.name||"").toLowerCase().trim().replace(/\s*&\s*/g,"-").replace(/\s+/g,"-");
- const Icon=sportIconMap[key]||sportIconMap[key.replace("-","")]||Trophy;
- return <span className="sport-code-icon" aria-hidden="true"><Icon size={size} strokeWidth={1.8}/></span>;
+ const art={
+ "athletics-cross-country":<><g opacity=".2" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 76Q48 40 92 76M4 86Q48 50 92 86"/></g><g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><circle cx="57" cy="17" r="6" fill="currentColor" stroke="none"/><path d="m52 28-12 15 13 7 11-13M47 34l-17-1-7 9m29-14 13-9 9 6M53 50 36 68l-15 2m32-20 16 12 16 1"/></g></>,
+ basketball:<><g opacity=".2" stroke="currentColor"><path d="M5 80h86M5 89h86"/></g><circle cx="48" cy="45" r="27" fill="none" stroke="currentColor" strokeWidth="4"/><path d="M21 45h54M48 18c-12 13-12 41 0 54M48 18c12 13 12 41 0 54M29 26q19 19 38 38M67 26Q48 45 29 64" fill="none" stroke="currentColor" strokeWidth="2.5"/></>,
+ cheerleading:<><g opacity=".2" stroke="currentColor"><path d="M8 82h80M16 90h64"/></g><g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><circle cx="48" cy="30" r="6" fill="currentColor" stroke="none"/><path d="m47 39-4 18 13 5M44 45 26 29m29 15 17-18M43 57 27 76m29-14 19 12M26 29l-8-9m8 9-12 1m12-1-3-12m49-4-3 12m3-12 8-8m-8 8 12 2"/></g><g fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="18" cy="20" r="7"/><circle cx="78" cy="14" r="7"/></g></>,
+ cricket:<><g opacity=".2" stroke="currentColor"><path d="M12 80h72M18 88h60"/></g><path d="m28 68 28-48q5-5 10 0l-1 8-28 47q-5 5-10 0z" fill="none" stroke="currentColor" strokeWidth="4"/><circle cx="73" cy="55" r="6" fill="none" stroke="currentColor" strokeWidth="3"/><path d="M69 68V42m9 26V42m-4 26V42M64 69h19M18 79h60" fill="none" stroke="currentColor" strokeWidth="2.5"/></>,
+ "e-sport":<><g opacity=".2" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 12h12v12H12zM72 12h12v12H72zM12 72h12v12H12zM72 72h12v12H72zM30 12v72M48 12v72M66 12v72M12 30h72M12 48h72M12 66h72"/></g><path d="M27 38q2-8 11-8h21q9 0 11 8l7 23q2 9-6 9-4 0-10-10H36q-6 10-10 10-8 0-6-9z" fill="none" stroke="currentColor" strokeWidth="4"/><path d="M37 43v14m-7-7h14m22-4h.1m-7 9h.1" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/></>,
+ football:<><g opacity=".2" fill="none" stroke="currentColor" strokeWidth="2"><rect x="7" y="13" width="82" height="68"/><path d="M48 13v68M7 34h13v26H7m82-26H76v26h13"/></g><circle cx="48" cy="47" r="17" fill="none" stroke="currentColor" strokeWidth="2" opacity=".5"/><path d="m39 34 9-6 9 6v11l-9 6-9-6zM39 34l-8-4m26 4 8-4m-26 15-8 4m26-4 8 4" fill="none" stroke="currentColor" strokeWidth="3"/></>,
+ golf:<><g opacity=".2" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 76q22-20 42 0t38 0M8 86q22-20 42 0t38 0"/></g><path d="M43 70V18l28 9-28 9" fill="none" stroke="currentColor" strokeWidth="3.5"/><path d="M28 72h32" stroke="currentColor" strokeWidth="3"/><circle cx="27" cy="67" r="5" fill="none" stroke="currentColor" strokeWidth="3"/></>,
+ hockey:<><g opacity=".2" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 78a40 40 0 0 1 80 0M17 78a31 31 0 0 1 62 0"/></g><path d="m28 20 30 48q5 8 13 3l6-5" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/><circle cx="23" cy="73" r="5" fill="none" stroke="currentColor" strokeWidth="3"/></>,
+ netball:<><g opacity=".2" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 15v68M48 15v68M86 15v68M10 49h76"/></g><circle cx="48" cy="48" r="23" fill="none" stroke="currentColor" strokeWidth="3.5"/><path d="M25 48h46M48 25c-10 12-10 34 0 46M48 25c10 12 10 34 0 46" fill="none" stroke="currentColor" strokeWidth="2.2"/><path d="M76 16v45m-7-45h14" stroke="currentColor" strokeWidth="3"/><circle cx="76" cy="9" r="5" fill="none" stroke="currentColor" strokeWidth="2.5"/></>,
+ rugby:<><g opacity=".2" stroke="currentColor"><path d="M15 78h66M22 87h52"/></g><path d="M24 51Q31 19 64 27q14 4 8 18-11 30-39 25Q18 67 24 51z" fill="none" stroke="currentColor" strokeWidth="4" transform="rotate(-20 48 49)"/><path d="m37 42 23 14M21 17v38m54-38v38M21 18h54" fill="none" stroke="currentColor" strokeWidth="2.8"/></>,
+ volleyball:<><g opacity=".2" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 72h80M8 82h80M12 66v30m14-30v30m14-30v30m14-30v30m14-30v30m14-30v30"/></g><circle cx="48" cy="43" r="27" fill="none" stroke="currentColor" strokeWidth="3.5"/><path d="M48 16q-2 17 17 27M75 43Q56 49 48 70M48 70Q42 51 21 43M21 43q18-4 27-27M29 23q18 14 46 8" fill="none" stroke="currentColor" strokeWidth="2.7"/></>
+ };
+ const drawing=art[key]||art["football"];
+ return <span className={"sport-code-icon "+className} aria-hidden="true"><svg width={size} height={size} viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">{drawing}</svg></span>;
 }
 function escapePrint(value) {
  return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
