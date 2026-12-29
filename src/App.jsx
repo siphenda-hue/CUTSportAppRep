@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bell, CalendarDays, ChevronRight, ClipboardList, FileText, Handshake, LogOut, MapPin, Newspaper, Package, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, CalendarClock, Settings2, MessageSquare, Send, Reply } from 'lucide-react';
+import { ArrowLeft, Bell, CalendarDays, ChevronRight, ClipboardList, ZoomIn, X, FileText, Handshake, LogOut, MapPin, Newspaper, Package, ShieldCheck, ShoppingBag, Ticket, Trophy, Users, CalendarClock, Settings2, MessageSquare, Send, Reply } from 'lucide-react';
 import BottomNav from './components/BottomNav';
 import { api, money, dateLabel } from './lib/api';
 import { supabase } from './lib/supabase';
