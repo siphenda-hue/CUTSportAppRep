@@ -798,7 +798,7 @@ function PublicTeamProfile() {
    if(!active)return;
    if(staffResult.error||playerResult.error||fixtureResult.error||competitionResult.error||standingResult.error)setError("Some team information could not be loaded. The sections that are available are shown below.");
    setStaff(staffResult.data||[]);setPlayers(playerResult.data||[]);setFixtures(fixtureResult.data||[]);
-   setCompetition(competitionResult.data||null);setStandings(standingResult.data||[]);
+   setCompetition(competitionResult.data||null);setStandings((standingResult.data||[]).filter(row=>isCutSportTeamName(row.team_name)));
    setBusy(false);
   }
   load();return()=>{active=false;};
