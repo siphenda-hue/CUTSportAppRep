@@ -187,6 +187,7 @@
 .player-career-stats article,.player-total-grid article{display:grid;gap:4px;padding:14px;border:1px solid rgba(20,52,96,.12);border-radius:14px;background:linear-gradient(135deg,#fff,#f1f6ff)}
 .player-career-stats b,.player-total-grid b{font-size:25px;font-weight:900;color:#164b91;font-variant-numeric:tabular-nums}
 .player-career-stats small,.player-total-grid small{font-size:10px;color:#64748b;font-weight:800}
+.player-career-stats .player-appearance-total{background:linear-gradient(135deg,#1f5fbf,#164b91);border-color:#1f5fbf}.player-career-stats .player-appearance-total b,.player-career-stats .player-appearance-total small{color:#fff}.player-career-stats .player-appearance-total b{font-size:30px}
 .player-privacy-panel,.player-photo-admin{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:14px 0;padding:15px;border:1px solid rgba(20,52,96,.14);border-radius:15px;background:#f5f8fd}
 .player-privacy-panel>div,.player-photo-admin>div{flex:1;min-width:180px}
 .player-privacy-panel p,.player-photo-admin p{margin:5px 0 0;color:#64748b;font-size:12px}
