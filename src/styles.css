@@ -622,3 +622,5 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 @media(min-width:760px){.sport-hub-page{padding-top:24px}.sport-competition-card{padding:20px}.sport-competition-meta{grid-template-columns:1fr 1fr}.sport-match-section{grid-template-columns:repeat(2,minmax(0,1fr))}.sport-match-section h4{grid-column:1/-1}}
 @media(max-width:600px){.app-frame{padding-bottom:calc(130px + env(safe-area-inset-bottom))}.bottom-nav{bottom:max(10px,env(safe-area-inset-bottom));width:calc(100% - 24px)}}
 @media print{.sport-hub-page{padding:0}.sport-save-pdf,.bottom-nav{display:none}}
+
+.sport-tile .sport-code-icon{width:30px;height:30px;flex-basis:30px;border-radius:9px;background:#edf3fb;color:var(--blue)}
