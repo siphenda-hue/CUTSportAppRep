@@ -626,10 +626,10 @@ function CompetitionSportCard({competition,sport}) {
  const teamStats=competition.competition_team_statistics||[];
  const fmtDate=value=>value?new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Johannesburg"}).format(new Date(value)):"Date to be confirmed";
  const dateRange=[competition.start_date?fmtDate(competition.start_date):null,competition.end_date?fmtDate(competition.end_date):null].filter(Boolean).join(" – ")||"Dates to be confirmed";
- const cutRows=standings.filter(row=>/\\bCUT\\b|Central University of Technology|Ixias/i.test(row.team_name||""));
- const cutMatches=matches.filter(m=>/\\bCUT\\b|Central University of Technology|Ixias/i.test((m.home_team||"")+" "+(m.away_team||"")));
+ const cutRows=standings.filter(row=>/\bCUT\b|Central University of Technology|Ixias/i.test(row.team_name||""));
+ const cutMatches=matches.filter(m=>/\bCUT\b|Central University of Technology|Ixias/i.test((m.home_team||"")+" "+(m.away_team||"")));
  const played=cutMatches.length||cutRows.reduce((n,row)=>n+Number(row.played||0),0);
- const won=cutMatches.length?cutMatches.filter(m=>{const hs=Number(m.home_score),as=Number(m.away_score);return m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined&&( /\\bCUT\\b|Central University of Technology|Ixias/i.test(m.home_team||"")?hs>as:as>hs);}).length:cutRows.reduce((n,row)=>n+Number(row.won||0),0);
+ const won=cutMatches.length?cutMatches.filter(m=>{const hs=Number(m.home_score),as=Number(m.away_score);return m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined&&( /\bCUT\b|Central University of Technology|Ixias/i.test(m.home_team||"")?hs>as:as>hs);}).length:cutRows.reduce((n,row)=>n+Number(row.won||0),0);
  const topPerformer=[...playerStats].map(p=>({p,score:Number(p.statistics?.runs??p.statistics?.wickets??p.total_goals??-1)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score)[0]?.p;
  const topLabel=topPerformer?topPerformer.player_name:"Not recorded";
  const summaryParts=[];
