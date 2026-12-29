@@ -653,7 +653,7 @@ function escapePrint(value) {
  return String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 }
 function isCutSportTeamName(value) {
- return /\\bCUT\\b|Central University of Technology|Central University of FS|\\bIxias\\b/i.test(String(value||""));
+ return /\bCUT\b|Central University of Technology|Central University of FS|\bIxias\b/i.test(String(value||""));
 }
 function hasCutSportParticipation(competition) {
  const names=[
@@ -1083,6 +1083,8 @@ function PlayerProfilePage({user,roles=[]}) {
   if(error)setError(error.message);else{setPlayer(current=>({...current,profile_visibility:data.profile_visibility}));setMessage(next==="public"?"Player profile is now public.":"Player profile is now hidden from public view.");}
   setSaving(false);
  }
+ const cutRecords=records.filter(row=>!row.team_name||isCutSportTeamName(row.team_name));
+ const externalTeamRecords=records.filter(row=>row.team_name&&!isCutSportTeamName(row.team_name));
  const grouped=records.reduce((acc,row)=>{const key=[row.season||"Season not recorded",row.competition_name||"Team history",row.sport_name||"Sport not recorded"].join(" · ");(acc[key]||(acc[key]=[])).push(row);return acc},{});
  const detailsText=row=>{
   const d=row.details||{};
@@ -1105,7 +1107,7 @@ function PlayerProfilePage({user,roles=[]}) {
   if(row.record_type==="team_membership")return [d.joined_at?"Joined "+d.joined_at:null,d.left_at?"Left "+d.left_at:null,d.is_active?"Current membership":"Past membership"].filter(Boolean).join(" · ");
   return [row.position,row.role,row.is_captain?"Captain":null,row.is_vice_captain?"Vice-captain":null,row.squad_number!==null?"#"+row.squad_number:null].filter(Boolean).join(" · ");
  };
- const timelineRecords=records.slice().sort((a,b)=>{
+ const timelineRecords=cutRecords.slice().sort((a,b)=>{
   const dateA=a.record_date||a.details?.match_date||a.details?.joined_at||"";
   const dateB=b.record_date||b.details?.match_date||b.details?.joined_at||"";
   return String(dateB).localeCompare(String(dateA));
@@ -1114,8 +1116,8 @@ function PlayerProfilePage({user,roles=[]}) {
  const totals={};
  const additive=new Set(["total_goals","goals","field_goals","penalty_corner_goals","penalty_stroke_goals","tries","total_tries","wickets","runs","assists","tackles","saves","points","yellow_cards","red_cards","clean_sheets","goals_conceded","shots","shots_on_target","passes","pass_accuracy","interceptions","rebounds","blocks","steals","fouls","minutes_played","aces","double_faults","sets_won","games_won","birdies","pars","eagles","bogeys","penalty_strokes","rounds","overs","maidens","catches","run_outs","stumpings","boundaries","sixes","fours","sprint_time","distance_covered","successful_dribbles","key_passes","crosses","clearances","saves_made","shots_faced"]);
  let statisticRecords=0,squadSelections=0,internationalAppearances=0;
- const awardRecords=records.filter(row=>row.record_type==="player_award").length;
- const aggregateCompetitions=new Set(records.filter(r=>r.record_type==="competition_statistics"&&r.competition_id).map(r=>r.competition_id));
+ const awardRecords=cutRecords.filter(row=>row.record_type==="player_award").length;
+ const aggregateCompetitions=new Set(cutRecords.filter(r=>r.record_type==="competition_statistics"&&r.competition_id).map(r=>r.competition_id));
  const metricPayloadKey=(row,payload)=>{
   const stable=value=>{
    if(Array.isArray(value))return value.map(stable);
@@ -1140,7 +1142,7 @@ function PlayerProfilePage({user,roles=[]}) {
   });
   return found;
  };
- records.forEach(row=>{
+ cutRecords.forEach(row=>{
   const d=row.details||{},stats=d.statistics&&typeof d.statistics==="object"?d.statistics:{};
   if(row.record_type==="squad_appearance"&&!seenSquadRecords.has(row.record_id)){seenSquadRecords.add(row.record_id);squadSelections++;}
   if(row.record_type==="competition_statistics"){
@@ -1177,10 +1179,10 @@ function PlayerProfilePage({user,roles=[]}) {
   }
  });
  const totalAppearances=appearances.size+internationalAppearances;
- const competitions=new Set(records.map(x=>x.competition_id).filter(Boolean)).size;
+ const competitions=new Set(cutRecords.map(x=>x.competition_id).filter(Boolean)).size;
  const performanceGroups={};
  const placeholderGoalMetrics=new Set(["total_goals","field_goals","penalty_corner_goals","penalty_stroke_goals"]);
- records.filter(row=>row.record_type==="competition_statistics").forEach(row=>{
+ cutRecords.filter(row=>row.record_type==="competition_statistics").forEach(row=>{
   const d=row.details||{},stats=d.statistics&&typeof d.statistics==="object"?d.statistics:{};
   const key=[row.season||"Season not recorded",row.competition_name||"Competition",row.sport_name||"Sport"].join("|");
   const group=performanceGroups[key]||(performanceGroups[key]={season:row.season||"Season not recorded",competition:row.competition_name||"Competition",competitionId:row.competition_id||null,sport:row.sport_name||"Sport",team:row.team_name||"CUT",entries:0,metrics:{},rounds:[],partial:false});
@@ -1204,7 +1206,7 @@ function PlayerProfilePage({user,roles=[]}) {
   });
  });
  const competitionPerformance=Object.values(performanceGroups).sort((a,b)=>String(b.season).localeCompare(String(a.season))||a.competition.localeCompare(b.competition));
- const verifiedHonours=records.filter(row=>row.record_type==="player_award"||(row.record_type==="athlete_achievement"&&row.details?.is_verified===true));
+ const verifiedHonours=cutRecords.filter(row=>row.record_type==="player_award"||(row.record_type==="athlete_achievement"&&row.details?.is_verified===true));
  const statLabels={total_goals:"Goals",goals:"Goals",field_goals:"Field goals",penalty_corner_goals:"Penalty-corner goals",penalty_stroke_goals:"Penalty-stroke goals",tries:"Tries",wickets:"Wickets",runs:"Runs",assists:"Assists",tackles:"Tackles",saves:"Saves",points:"Points",yellow_cards:"Yellow cards",red_cards:"Red cards",clean_sheets:"Clean sheets"};
  const photoUrl=player?.photo_path&&player?.photo_approved_at&&supabase?supabase.storage.from("player-profile-photos").getPublicUrl(player.photo_path).data.publicUrl:null;
  const canManageVisibility=isSuper||claim?.status==="approved";
@@ -1216,7 +1218,7 @@ function PlayerProfilePage({user,roles=[]}) {
    <div className="player-career-stats">
     <article className="player-appearance-total"><b>{totalAppearances}</b><small>Total appearances</small></article><article><b>{appearances.size}</b><small>Match appearances</small></article><article><b>{internationalAppearances}</b><small>International appearances</small></article><article><b>{statisticRecords}</b><small>Statistics records</small></article><article><b>{competitions}</b><small>Competitions</small></article><article><b>{squadSelections}</b><small>Squad selections</small></article><article><b>{awardRecords}</b><small>Awards & honours</small></article>
    </div>
-   {(()=>{const sports=[...new Set(records.map(r=>r.sport_name).filter(Boolean))];const teams=[...new Set(records.map(r=>r.team_name).filter(Boolean))];const rolesList=[...new Set(records.flatMap(r=>[r.position,r.role,r.is_captain?"Captain":null,r.is_vice_captain?"Vice-captain":null].filter(Boolean)))];const squadNumbers=[...new Set(records.map(r=>r.squad_number).filter(v=>v!==null&&v!==undefined))];return (sports.length||teams.length||rolesList.length||squadNumbers.length)?<Section title="Player information"><div className="player-information-grid">{sports.length>0&&<article><small>SPORTS</small><div>{sports.map(x=><span key={x}>{x}</span>)}</div></article>}{teams.length>0&&<article><small>TEAMS</small><div>{teams.map(x=><span key={x}>{x}</span>)}</div></article>}{rolesList.length>0&&<article><small>POSITIONS & ROLES</small><div>{rolesList.map(x=><span key={x}>{x}</span>)}</div></article>}{squadNumbers.length>0&&<article><small>SQUAD NUMBER(S)</small><div>{squadNumbers.map(x=><span key={x}>#{x}</span>)}</div></article>}</div></Section>:null;})()}
+   {(()=>{const sports=[...new Set(cutRecords.map(r=>r.sport_name).filter(Boolean))];const teams=[...new Set(cutRecords.map(r=>r.team_name).filter(Boolean))];const rolesList=[...new Set(cutRecords.flatMap(r=>[r.position,r.role,r.is_captain?"Captain":null,r.is_vice_captain?"Vice-captain":null].filter(Boolean)))];const squadNumbers=[...new Set(cutRecords.map(r=>r.squad_number).filter(v=>v!==null&&v!==undefined))];return (sports.length||teams.length||rolesList.length||squadNumbers.length)?<Section title="Player information"><div className="player-information-grid">{sports.length>0&&<article><small>SPORTS</small><div>{sports.map(x=><span key={x}>{x}</span>)}</div></article>}{teams.length>0&&<article><small>TEAMS</small><div>{teams.map(x=><span key={x}>{x}</span>)}</div></article>}{rolesList.length>0&&<article><small>POSITIONS & ROLES</small><div>{rolesList.map(x=><span key={x}>{x}</span>)}</div></article>}{squadNumbers.length>0&&<article><small>SQUAD NUMBER(S)</small><div>{squadNumbers.map(x=><span key={x}>#{x}</span>)}</div></article>}</div></Section>:null;})()}
    {hubSeasons.length>0&&<Section title="Team hubs"><div className="metric-trend">{hubSeasons.map(row=><article className="performance-record" key={row.season_id}><div className="performance-record-head"><div><b>{row.team_hub_seasons?.sports?.name||"CUT Sport"} · {row.team_hub_seasons?.team_name_snapshot||"Team"}</b><small>Season {row.team_hub_seasons?.season_label||"—"}</small></div><span className="status-pill">{row.team_hub_seasons?.status==="in_progress"?"In progress":"Completed"}</span></div><Link className="btn secondary" to={"/team-hub/"+row.season_id}>Open team hub</Link></article>)}</div></Section>}
    {timelineRecords.length>0&&<Section title="Career timeline"><div className="player-career-timeline">{timelineRecords.slice(0,30).map((row,index)=>{
     const label=row.record_label||row.record_type.replaceAll("_"," ");
