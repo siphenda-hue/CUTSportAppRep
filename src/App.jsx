@@ -1171,18 +1171,21 @@ function PlayerDirectory({user}) {
 function PlayerProfilePage({user,roles=[]}) {
  const {id}=useParams();
  const [player,setPlayer]=useState(null),[records,setRecords]=useState([]),[claim,setClaim]=useState(null),[claimNote,setClaimNote]=useState(""),[busy,setBusy]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[pending,setPending]=useState([]);
+ const [publicDetails,setPublicDetails]=useState(null),[draftDetails,setDraftDetails]=useState({bio:"",instagram_handle:"",tiktok_handle:"",facebook_handle:""}),[detailsEditing,setDetailsEditing]=useState(false),[detailsSaving,setDetailsSaving]=useState(false);
  const [photoBusy,setPhotoBusy]=useState(false),[hubSeasons,setHubSeasons]=useState([]);
  const [avatarOpen,setAvatarOpen]=useState(false);
  const isSuper=roles.includes("super_admin");
  async function load(){
   if(!supabase)return;
   setBusy(true);setError("");
-  const [p,r]=await Promise.all([
+  const [p,r,d]=await Promise.all([
    supabase.from("player_profiles").select("id,full_name,display_name,claimed_by,claimed_at,photo_path,photo_approved_at,profile_visibility").eq("id",id).maybeSingle(),
-   supabase.from("player_profile_records").select("*").eq("player_profile_id",id).order("record_date",{ascending:false,nullsFirst:false}).limit(1000)
+   supabase.from("player_profile_records").select("*").eq("player_profile_id",id).order("record_date",{ascending:false,nullsFirst:false}).limit(1000),
+   supabase.from("player_profile_public_details").select("bio,instagram_handle,tiktok_handle,facebook_handle,updated_at").eq("player_profile_id",id).maybeSingle()
   ]);
-  if(p.error||r.error)setError(p.error?.message||r.error?.message||"Unable to load this player profile.");
-  setPlayer(p.data||null);setRecords(r.data||[]);
+  if(p.error||r.error||d.error)setError(p.error?.message||r.error?.message||d.error?.message||"Unable to load this player profile.");
+  const details=d.data||{bio:"",instagram_handle:"",tiktok_handle:"",facebook_handle:""};
+  setPlayer(p.data||null);setRecords(r.data||[]);setPublicDetails(details);setDraftDetails({bio:details.bio||"",instagram_handle:details.instagram_handle||"",tiktok_handle:details.tiktok_handle||"",facebook_handle:details.facebook_handle||""});
   if(user?.id&&p.data){
    const {data:hubRows,error:hubError}=await supabase.from("team_hub_season_members")
     .select("season_id,player_profile_id,team_hub_seasons(id,season_label,status,team_name_snapshot,sports(name))")
@@ -1243,6 +1246,25 @@ function PlayerProfilePage({user,roles=[]}) {
   if(updateError)setError(updateError.message);
   else{await supabase.storage.from("player-profile-photos").remove([old]);setMessage("Profile photo removed.");await load()}
   setPhotoBusy(false);
+ }
+ async function savePublicDetails(){
+  if(!supabase||!user?.id||player?.claimed_by!==user.id||!player?.claimed_at||detailsSaving)return;
+  setDetailsSaving(true);setError("");setMessage("");
+  const clean=value=>String(value||"").trim().replace(/^@/,"")||null;
+  const payload={player_profile_id:id,bio:String(draftDetails.bio||"").trim()||null,instagram_handle:clean(draftDetails.instagram_handle),tiktok_handle:clean(draftDetails.tiktok_handle),facebook_handle:clean(draftDetails.facebook_handle),updated_at:new Date().toISOString()};
+  const {data,error}=await supabase.from("player_profile_public_details").upsert(payload,{onConflict:"player_profile_id"}).select("bio,instagram_handle,tiktok_handle,facebook_handle,updated_at").single();
+  if(error)setError(error.message);
+  else{setPublicDetails(data);setDraftDetails({bio:data.bio||"",instagram_handle:data.instagram_handle||"",tiktok_handle:data.tiktok_handle||"",facebook_handle:data.facebook_handle||""});setDetailsEditing(false);setMessage("Your bio and social links have been saved.");}
+  setDetailsSaving(false);
+ }
+ const socialHref=(platform,value)=>{
+  const raw=String(value||"").trim();if(!raw)return null;
+  const hosts={instagram:["instagram.com","www.instagram.com"],tiktok:["tiktok.com","www.tiktok.com"],facebook:["facebook.com","www.facebook.com","m.facebook.com"]};
+  if(/^https:\/\//i.test(raw)){try{const url=new URL(raw);return hosts[platform]?.includes(url.hostname.toLowerCase())?url.href:null;}catch{return null;}}
+  const handle=raw.replace(/^@/,"").replace(/^\\/+/, "");
+  if(!handle)return null;
+  const base={instagram:"https://www.instagram.com/",tiktok:"https://www.tiktok.com/@",facebook:"https://www.facebook.com/"}[platform];
+  return base+encodeURIComponent(handle);
  }
  async function changeVisibility(next){
   if(!supabase||saving)return;
@@ -1383,12 +1405,29 @@ function PlayerProfilePage({user,roles=[]}) {
  return <><Header title="Player profile" back/><main className="page">
   {busy?<p className="muted">Loading player history…</p>:!player?<Empty title="Player profile not found" body="This player profile may have been removed or the link is incorrect."/>:<>
    <div className="player-profile-hero"><button type="button" className={"player-profile-avatar"+(photoUrl?" has-photo":"")} onClick={()=>photoUrl&&setAvatarOpen(true)} disabled={!photoUrl} aria-label={photoUrl?"Open player profile photo":"No approved player photo available"}>{photoUrl?<><img src={photoUrl} alt={player.display_name||player.full_name}/><span className="player-avatar-zoom-hint"><ZoomIn size={14}/> View photo</span></>:((player.display_name||player.full_name).slice(0,1))}</button><div><span className="eyebrow">CUT SPORT · PLAYER RECORD</span><h1>{player.display_name||player.full_name}</h1><p>{totalAppearances} total appearance(s) · {appearances.size} match appearance(s) · {internationalAppearances} international appearance(s) · {competitions} competition(s)</p><span className={player.claimed_at?"player-claimed":"player-unclaimed"}>{player.claimed_at?"Claim verified":"Unclaimed player profile"}</span><span className="player-visibility-tag">{player.profile_visibility==="private"?"Private profile":"Public profile"}</span>{photoUrl&&<small className="player-photo-open-hint">Tap the photo to view it larger</small>}</div></div>
+   <Section title="About the athlete"><div className="player-public-details">
+    <div className="player-bio-block"><div className="player-public-section-heading"><b>Biography</b>{player.claimed_by===user?.id&&player.claimed_at&&<button type="button" className="btn secondary player-edit-details" onClick={()=>setDetailsEditing(v=>!v)}>{detailsEditing?"Cancel":"Edit profile"}</button>}</div>
+     {detailsEditing?<label className="player-profile-field">Your bio<textarea value={draftDetails.bio} onChange={e=>setDraftDetails(v=>({...v,bio:e.target.value}))} rows={5} maxLength={1200} placeholder="Tell supporters about your sporting journey, achievements, interests and goals."/><small>{(draftDetails.bio||"").length}/1200 characters</small></label>:<p className="player-profile-bio">{publicDetails?.bio||"This athlete has not added a biography yet."}</p>}
+    </div>
+    <div className="player-social-block"><b>Social media</b>{detailsEditing?<div className="player-social-edit-grid">
+      <label>Instagram handle or profile URL<input value={draftDetails.instagram_handle} onChange={e=>setDraftDetails(v=>({...v,instagram_handle:e.target.value}))} maxLength={100} placeholder="@yourinstagram"/></label>
+      <label>TikTok handle or profile URL<input value={draftDetails.tiktok_handle} onChange={e=>setDraftDetails(v=>({...v,tiktok_handle:e.target.value}))} maxLength={100} placeholder="@yourtiktok"/></label>
+      <label>Facebook handle or profile URL<input value={draftDetails.facebook_handle} onChange={e=>setDraftDetails(v=>({...v,facebook_handle:e.target.value}))} maxLength={100} placeholder="Your Facebook username"/></label>
+      <button type="button" className="btn primary" onClick={savePublicDetails} disabled={detailsSaving}>{detailsSaving?"Saving…":"Save bio & social links"}</button>
+    </div>:<div className="player-social-links">
+      {["instagram","tiktok","facebook"].map(platform=>{const value=publicDetails?.[platform+"_handle"];const href=socialHref(platform,value);return value&&href?<a key={platform} href={href} target="_blank" rel="noopener noreferrer" className={"player-social-link player-social-"+platform}><span>{platform==="instagram"?"Instagram":platform==="tiktok"?"TikTok":"Facebook"}</span><b>{value.startsWith("@")||value.startsWith("https://")?value:"@"+value}</b><span aria-hidden="true">↗</span></a>:null;})}
+      {!["instagram","tiktok","facebook"].some(platform=>publicDetails?.[platform+"_handle"]&&socialHref(platform,publicDetails[platform+"_handle"]))&&<p className="muted">No social media accounts linked yet.</p>}
+    </div>}
+    {player.claimed_by===user?.id&&player.claimed_at&&!detailsEditing&&<button type="button" className="btn secondary player-edit-details" onClick={()=>setDetailsEditing(true)}>Add or update bio & social links</button>}
+    {!user&&<small className="muted">Sign in and claim your verified player profile to add your bio and social links.</small>}
+    </div>
+   </div></Section>
    {avatarOpen&&photoUrl&&<div className="player-avatar-lightbox" role="dialog" aria-modal="true" aria-label={(player.display_name||player.full_name)+" profile photo"} onClick={()=>setAvatarOpen(false)}><button type="button" className="player-avatar-lightbox-close" aria-label="Close enlarged photo" onClick={()=>setAvatarOpen(false)}><X size={22}/></button><div className="player-avatar-lightbox-content" onClick={e=>e.stopPropagation()}><img src={photoUrl} alt={player.display_name||player.full_name+" — enlarged profile photo"}/><b>{player.display_name||player.full_name}</b><small>Tap outside the photo or close to return to the profile</small></div></div>}
    {user?.id&&claim?.status==="approved"&&player.claimed_by===user.id&&player.claimed_at&&player.profile_visibility==="public"&&<PlayerProfileQr profileId={player.id}/>}
    <div className="player-career-stats">
     <article className="player-appearance-total"><b>{totalAppearances}</b><small>Total appearances</small></article><article><b>{appearances.size}</b><small>Match appearances</small></article><article><b>{internationalAppearances}</b><small>International appearances</small></article><article><b>{statisticRecords}</b><small>Statistics records</small></article><article><b>{competitions}</b><small>Competitions</small></article><article><b>{squadSelections}</b><small>Squad selections</small></article><article><b>{awardRecords}</b><small>Awards & honours</small></article>
    </div>
-   {(()=>{const sports=[...new Set(cutRecords.map(r=>r.sport_name).filter(Boolean))];const teams=[...new Set(cutRecords.map(r=>r.team_name).filter(Boolean))];const rolesList=[...new Set(cutRecords.flatMap(r=>[r.position,r.role,r.is_captain?"Captain":null,r.is_vice_captain?"Vice-captain":null].filter(Boolean)))];const squadNumbers=[...new Set(cutRecords.map(r=>r.squad_number).filter(v=>v!==null&&v!==undefined))];return (sports.length||teams.length||rolesList.length||squadNumbers.length)?<Section title="Player information"><div className="player-information-grid">{sports.length>0&&<article><small>SPORTS</small><div>{sports.map(x=><span key={x}>{x}</span>)}</div></article>}{teams.length>0&&<article><small>TEAMS</small><div>{teams.map(x=><span key={x}>{x}</span>)}</div></article>}{rolesList.length>0&&<article><small>POSITIONS & ROLES</small><div>{rolesList.map(x=><span key={x}>{x}</span>)}</div></article>}{squadNumbers.length>0&&<article><small>SQUAD NUMBER(S)</small><div>{squadNumbers.map(x=><span key={x}>#{x}</span>)}</div></article>}</div></Section>:null;})()}
+   {(()=>{const sports=[...new Set(cutRecords.map(r=>r.sport_name).filter(Boolean))];const teams=[...new Set(cutRecords.map(r=>r.team_name).filter(Boolean))];const rolesList=[...new Set(cutRecords.flatMap(r=>[r.position,r.role,r.is_captain?"Captain":null,r.is_vice_captain?"Vice-captain":null].filter(Boolean)))];const squadNumbers=[...new Set(cutRecords.map(r=>r.squad_number).filter(v=>v!==null&&v!==undefined))];return <Section title="Player information"><div className="player-information-grid"><article><small>FULL NAME</small><div><span>{player.full_name}</span></div></article>{player.display_name&&player.display_name!==player.full_name&&<article><small>DISPLAY NAME</small><div><span>{player.display_name}</span></div></article>}{sports.length>0&&<article><small>SPORTS</small><div>{sports.map(x=><span key={x}>{x}</span>)}</div></article>}{teams.length>0&&<article><small>TEAMS</small><div>{teams.map(x=><span key={x}>{x}</span>)}</div></article>}{rolesList.length>0&&<article><small>POSITIONS & ROLES</small><div>{rolesList.map(x=><span key={x}>{x}</span>)}</div></article>}{squadNumbers.length>0&&<article><small>SQUAD NUMBER(S)</small><div>{squadNumbers.map(x=><span key={x}>#{x}</span>)}</div></article>}</div></Section>;})()}
    {hubSeasons.length>0&&<Section title="Team hubs"><div className="metric-trend">{hubSeasons.map(row=><article className="performance-record" key={row.season_id}><div className="performance-record-head"><div><b>{row.team_hub_seasons?.sports?.name||"CUT Sport"} · {row.team_hub_seasons?.team_name_snapshot||"Team"}</b><small>Season {row.team_hub_seasons?.season_label||"—"}</small></div><span className="status-pill">{row.team_hub_seasons?.status==="in_progress"?"In progress":"Completed"}</span></div><Link className="btn secondary" to={"/team-hub/"+row.season_id}>Open team hub</Link></article>)}</div></Section>}
    {timelineRecords.length>0&&<Section title="Career timeline"><div className="player-career-timeline">{timelineRecords.slice(0,30).map((row,index)=>{
     const label=row.record_label||row.record_type.replaceAll("_"," ");
