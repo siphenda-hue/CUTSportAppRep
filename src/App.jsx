@@ -4703,7 +4703,7 @@ function AdminMatchStatistics({roles,user}) {
   const result=editingRecordId
    ? await supabase.from("player_match_statistics").update({...payload,review_note:null}).eq("id",editingRecordId).eq("approval_status","correction_requested")
    : await supabase.from("player_match_statistics").insert(payload);
-  if(result.error)setError(result.error.message);else{setMessage(editingRecordId?"Corrected record resubmitted. It is pending a fresh administrator review.":"Match appearance saved and automatically confirmed from its linked player profile and source.");setEditingRecordId(null);setPlayerId("");setFixtureId("");setOpponent("");setSourceUrl("");setMetrics([{key:"",value:""}]);await load()}
+  if(result.error)setError(result.error.message);else{setMessage(editingRecordId?"Corrected match appearance saved and automatically confirmed from its linked player profile and source.":"Match appearance saved and automatically confirmed from its linked player profile and source.");setEditingRecordId(null);setPlayerId("");setFixtureId("");setOpponent("");setSourceUrl("");setMetrics([{key:"",value:""}]);await load()}
   setBusy(false);
  }
  async function review(record,status){
