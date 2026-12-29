@@ -813,14 +813,27 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
   const athlete=athletes.find(a=>a.player_profile_id===playerIdentity(row));
   return athlete?.photo_url||null;
  };
- const metricKeys=[...new Set(leaderboardStats.flatMap(r=>Object.entries(r.metrics||{}).filter(([,v])=>typeof v==="number"&&Number.isFinite(v)).map(([k])=>k)))];
+ const competitionStatRows=cs.filter(comp=>competitionSeasonYear(comp)===currentYear).flatMap(comp=>(comp.competition_player_statistics||[]).filter(record=>record.player_profile_id&&record.source_url&&record.source_checked_at).map(record=>{
+  const raw=record.statistics||{};
+  const metrics=Object.fromEntries(Object.entries(raw).filter(([key,value])=>key!=="player_of_match_awards"&&typeof value==="number"&&Number.isFinite(value)));
+  if(raw.goal_total_zero_is_placeholder!==true){
+   for(const key of ["field_goals","penalty_corner_goals","penalty_stroke_goals","total_goals"])if(typeof record[key]==="number")metrics[key]=record[key];
+  }
+  return {...record,metrics,competitionAggregate:true,competition_name:comp.name};
+ }));
+ const performanceRecords=[...leaderboardStats,...competitionStatRows];
+ const competitionMotmAwards=competitionStatRows.flatMap(record=>{
+  const count=Number(record.statistics?.player_of_match_awards||0);
+  return count>0?[{...record,award_title:"Player of the Match",award_category:"MOTM",count}]:[];
+ });
+ const metricKeys=[...new Set(performanceRecords.flatMap(r=>Object.entries(r.metrics||{}).filter(([,v])=>typeof v==="number"&&Number.isFinite(v)).map(([k])=>k)))];
  const percentile=(value,values)=>{
   if(values.length<2)return 0.5;
   const below=values.filter(v=>v<value).length, equal=values.filter(v=>v===value).length;
   return (below+(equal-1)/2)/(values.length-1);
  };
  const performance=new Map();
- leaderboardStats.forEach(record=>{
+ performanceRecords.forEach(record=>{
   const id=playerIdentity(record);if(!id)return;
   const metricScores=metricKeys.flatMap(key=>{
    const value=record.metrics?.[key];
@@ -831,19 +844,21 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
    return [(lowerIsBetter?1-rank:rank)*100];
   });
   if(!metricScores.length)return;
-  const item=performance.get(id)||{id,name:displayName(record),profile:record.player_profiles,score:0,appearances:0,statScore:0,mvp:0,motm:0,records:0};
+  const item=performance.get(id)||{id,name:displayName(record),profile:record.player_profiles,score:0,appearances:0,competitionRecords:0,statScore:0,mvp:0,motm:0,records:0};
   item.score+=metricScores.reduce((a,b)=>a+b,0)/metricScores.length;
-  item.appearances++;item.statScore+=metricScores.reduce((a,b)=>a+b,0)/metricScores.length;item.records++;
+  if(record.competitionAggregate)item.competitionRecords++;else item.appearances++;
+  item.statScore+=metricScores.reduce((a,b)=>a+b,0)/metricScores.length;item.records++;
   performance.set(id,item);
  });
- leaderboardAwards.forEach(award=>{
+ [...leaderboardAwards,...competitionMotmAwards].forEach(award=>{
   const id=playerIdentity(award);if(!id)return;
   const label=(String(award.award_title||"")+" "+String(award.award_category||"")).toLowerCase();
   const isMvp=/\bmvp\b|most valuable/.test(label),isMotm=/\bmotm\b|man of the match|player of the match/.test(label);
   if(!isMvp&&!isMotm)return;
-  const item=performance.get(id)||{id,name:displayName(award),profile:award.player_profiles,score:0,appearances:0,statScore:0,mvp:0,motm:0,records:0};
-  if(isMvp){item.mvp++;item.score+=5}
-  if(isMotm){item.motm++;item.score+=3}
+  const count=Math.max(1,Number(award.count||1));
+  const item=performance.get(id)||{id,name:displayName(award),profile:award.player_profiles,score:0,appearances:0,competitionRecords:0,statScore:0,mvp:0,motm:0,records:0};
+  if(isMvp){item.mvp+=count;item.score+=5*count}
+  if(isMotm){item.motm+=count;item.score+=3*count}
   performance.set(id,item);
  });
  const topPlayers=[...performance.values()].filter(p=>p.appearances||p.mvp||p.motm).map(p=>({...p,photo:imageFor({player_profile_id:p.id,player_profiles:p.profile})})).sort((a,b)=>b.score-a.score||b.mvp-a.mvp||b.motm-a.motm||b.appearances-a.appearances||a.name.localeCompare(b.name)).slice(0,3);
@@ -855,7 +870,7 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
  <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>{currentSquadLabel}</h2><span>{currentMembers.length} players</span></div>
   {hubBusy&&!seasonRows.length?<p className="muted">Loading current season registrations…</p>:currentMembers.length?<><div className="sport-season-squad-meta">{teamHubMembers.length?currentOrMostRecent.map(x=><span key={x.id}>{x.season_label} · {x.teams?.name||x.team_name_snapshot||"CUT team"}</span>):<span>{selectedCompetitionYear||"Latest season"} · {new Set(competitionCurrentMembers.map(x=>x.team?.name).filter(Boolean)).size} teams · {new Set(competitionCurrentMembers.map(x=>x.competition_name).filter(Boolean)).size} competitions</span>}</div><div className="sport-hub-list">{currentMembers.map(m=>{const photo=m.approved_profile_photo_path&&supabase?supabase.storage.from("player-profile-photos").getPublicUrl(m.approved_profile_photo_path).data.publicUrl:m.athlete_photo_url;const id=m.player_profile_id;const name=m.player_name||"CUT athlete";return <Link className="sport-hub-athlete" to={id?"/players/"+id:"/players"} key={m.id}>{photo?<img src={photo} alt={name}/>:<span className="athlete-avatar">{name.slice(0,1)}</span>}<span><b>{name}</b><small>{m.position||a.position||"CUT athlete"}{m.squad_number||a.squad_number?" · #"+(m.squad_number||a.squad_number):""}</small><small>{m.team?.name||m.season?.team_name_snapshot||"CUT team"} · {m.membership_status==="retained"?"Retained":"Selected"}</small></span><ChevronRight size={17}/></Link>})}</div></>:<Empty title="Current squad not published yet" body="The active or most recently submitted season squad will appear here once team registrations are published."/>}
  </section>
- <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Top performers · {currentYear}</h2><span>Live leaderboard</span></div><p className="sport-leaderboard-note">Each approved match appearance is scored using within-sport metric percentiles; verified MVP awards add 5 points and MOTM awards add 3. Lower-is-better metrics such as errors and turnovers are scored in reverse. Rankings refresh when match results, statistics or awards change.</p>{topPlayers.length?<div className="sport-leaderboard-grid">{[0,1,2].map((rank)=>{const p=topPlayers[rank];return <article className={"sport-leaderboard-card sport-leaderboard-rank-"+(rank+1)} key={p?.id||rank}>{p?<><span className="sport-leaderboard-number">{rank+1}</span>{p.photo?<img src={p.photo} alt={p.name}/>:<span className="sport-leaderboard-avatar">{p.name.slice(0,1)}</span>}<b>{p.name}</b><small>{p.appearances} statistical appearances · {p.mvp} MVP · {p.motm} MOTM</small><strong>{p.score.toFixed(1)} pts</strong><Link to={"/players/"+p.id}>View player profile <ChevronRight size={13}/></Link></>:<><span className="sport-leaderboard-number">{rank+1}</span><span className="sport-leaderboard-avatar">—</span><b>Awaiting verified records</b><small>Player will appear when an approved statistic or award is recorded.</small></>}</article>})}</div>:<Empty title="Leaderboard awaiting verified records" body="Approved match statistics and MVP/MOTM awards will determine the top three players."/>}</section>
+ <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Top performers · {currentYear}</h2><span>Live leaderboard</span></div><p className="sport-leaderboard-note">Each approved match appearance is scored using within-sport metric percentiles; verified MVP awards add 5 points and MOTM awards add 3. Lower-is-better metrics such as errors and turnovers are scored in reverse. Rankings refresh when match results, statistics or awards change.</p>{topPlayers.length?<div className="sport-leaderboard-grid">{[0,1,2].map((rank)=>{const p=topPlayers[rank];return <article className={"sport-leaderboard-card sport-leaderboard-rank-"+(rank+1)} key={p?.id||rank}>{p?<><span className="sport-leaderboard-number">{rank+1}</span>{p.photo?<img src={p.photo} alt={p.name}/>:<span className="sport-leaderboard-avatar">{p.name.slice(0,1)}</span>}<b>{p.name}</b><small>{p.appearances} match records · {p.competitionRecords} competition stat records · {p.mvp} MVP · {p.motm} MOTM</small><strong>{p.score.toFixed(1)} pts</strong><Link to={"/players/"+p.id}>View player profile <ChevronRight size={13}/></Link></>:<><span className="sport-leaderboard-number">{rank+1}</span><span className="sport-leaderboard-avatar">—</span><b>Awaiting verified records</b><small>Player will appear when an approved statistic or award is recorded.</small></>}</article>})}</div>:<Empty title="Leaderboard awaiting verified records" body="Approved match statistics and MVP/MOTM awards will determine the top three players."/>}</section>
  <section className="sport-hub-section"><div className="sport-hub-section-head"><h2>Seasons & competitions</h2><span>{cs.length} competitions</span></div>{groupedCompetitions.length?groupedCompetitions.map(group=><details className="sport-season-tile" key={group.label}><summary><span><small>SEASON</small><b>{group.label}</b><em>{group.items.length} {group.items.length===1?"competition":"competitions"}</em></span><ChevronRight size={19}/></summary><div className="sport-season-competitions">{group.items.map(c=>{const compFixtures=fs.filter(f=>f.competition_id===c.id);const matches=c.competition_matches||[];const squads=c.competition_squads||[];const honours=competitionHonours.filter(h=>h.competition_id===c.id);return <details className="sport-competition-tile" key={c.id}><summary><span><small>{c.status||"Competition"} · {c.season||group.label}</small><b>{c.name}</b><em>{[dateText(c.start_date),dateText(c.end_date),c.venue].filter((v,i)=>i===0||c.end_date||c.venue).join(" – ")}</em></span><ChevronRight size={17}/></summary><div className="sport-competition-detail"><p>{c.description||"Competition details and official records."}</p><div className="sport-competition-detail-grid"><div><b>{compFixtures.length+matches.length}</b><small>Fixtures & results</small></div><div><b>{squads.length}</b><small>Team sheets</small></div><div><b>{honours.length}</b><small>Achievements</small></div></div>
  {compFixtures.length||matches.length?<div className="sport-detail-block"><h4>Fixtures & results</h4>{compFixtures.map(f=><Fixture key={f.id} f={f} teamLogos={teamLogos}/>)}{matches.filter(m=>!compFixtures.some(f=>f.competition_match_id===m.id)).map(m=><article className="sport-detail-match" key={m.id}><b>{m.home_team} <strong>{m.home_score??"–"} : {m.away_score??"–"}</strong> {m.away_team}</b><small>{dateText(m.starts_at)} · {m.match_status||"Scheduled"}{m.venue?" · "+m.venue:""}</small></article>)}</div>:<div className="sport-detail-block"><h4>Fixtures & results</h4><p className="muted">No fixtures or results published for this competition yet.</p></div>}
  {squads.length?<div className="sport-detail-block"><h4>Team sheets</h4>{squads.map(sq=><div className="sport-detail-squad" key={sq.id}><b>{sq.team_name} · {sq.squad_label||"Official squad"}</b>{(sq.competition_squad_members||[]).sort((a,b)=>(a.display_order||0)-(b.display_order||0)).map(member=><span key={member.id}>{member.player_profiles?.display_name||member.player_profiles?.full_name||member.player_name}{member.squad_number?" · #"+member.squad_number:""}{member.is_captain?" · Captain":member.is_vice_captain?" · Vice-captain":""}</span>)}</div>)}</div>:null}
