@@ -774,6 +774,7 @@ function Hub({sports,teams,competitions,fixtures,articles,athletes,teamLogos=[]}
    .on("postgres_changes",{event:"*",schema:"public",table:"player_awards",filter:"sport_id=eq."+s.id},()=>setRefresh(v=>v+1))
    .on("postgres_changes",{event:"*",schema:"public",table:"fixtures",filter:"sport_id=eq."+s.id},()=>setRefresh(v=>v+1))
    .on("postgres_changes",{event:"*",schema:"public",table:"competition_matches"},()=>setRefresh(v=>v+1))
+   .on("postgres_changes",{event:"*",schema:"public",table:"competition_player_statistics"},()=>setRefresh(v=>v+1))
    .on("postgres_changes",{event:"*",schema:"public",table:"competition_honours"},()=>setRefresh(v=>v+1))
    .subscribe();
   return()=>{active=false;supabase.removeChannel(channel)};
