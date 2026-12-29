@@ -1261,7 +1261,7 @@ function PlayerProfilePage({user,roles=[]}) {
   const raw=String(value||"").trim();if(!raw)return null;
   const hosts={instagram:["instagram.com","www.instagram.com"],tiktok:["tiktok.com","www.tiktok.com"],facebook:["facebook.com","www.facebook.com","m.facebook.com"]};
   if(/^https:\/\//i.test(raw)){try{const url=new URL(raw);return hosts[platform]?.includes(url.hostname.toLowerCase())?url.href:null;}catch{return null;}}
-  const handle=raw.replace(/^@/,"").replace(/^\\/+/, "");
+  const handle=raw.replace(/^@/,"");
   if(!handle)return null;
   const base={instagram:"https://www.instagram.com/",tiktok:"https://www.tiktok.com/@",facebook:"https://www.facebook.com/"}[platform];
   return base+encodeURIComponent(handle);
