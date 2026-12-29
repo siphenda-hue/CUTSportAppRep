@@ -332,7 +332,7 @@ function CalendarPage({sports,fixtures,competitions,events}) {
   return()=>{active=false};
  },[]);
  const items=[
-  ...fixtures.map(f=>({id:"fixture-"+f.id,type:"Fixture",title:(f.teams?.name||"CUT")+" vs "+(f.opponent||"Opponent"),sportId:f.sport_id,sport:f.sports?.name||"CUT Sport",date:f.starts_at,venue:f.venue,status:f.status,detail:f.status==="completed"?(String(f.home_score??0)+" – "+String(f.away_score??0)):""})),
+  ...fixtures.map(f=>({id:"fixture-"+f.id,type:"Fixture",title:(f.teams?.name||"CUT")+" vs Opponent",sportId:f.sport_id,sport:f.sports?.name||"CUT Sport",date:f.starts_at,venue:f.venue,status:f.status,detail:f.status==="completed"?(String(f.home_score??0)+" – "+String(f.away_score??0)):""})),
   ...competitions.map(x=>({id:"competition-"+x.id,type:"Competition",title:x.name,sportId:x.sport_id,sport:sports.find(s=>s.id===x.sport_id)?.name||"CUT Sport",date:x.start_date,endDate:x.end_date,venue:x.venue,status:x.status,detail:x.season||""})),
   ...events.map(x=>({id:"event-"+x.id,type:"Event",title:x.title,sportId:x.sport_id,sport:sports.find(s=>s.id===x.sport_id)?.name||"All sports",date:x.starts_at,endDate:x.ends_at,venue:x.venue,status:"Published",detail:x.ticketed?"Ticketed event":"CUT Sport event"})),
   ...trials.map(x=>({id:"trial-"+x.id,type:"Trial",title:x.title,sportId:x.sport_id,sport:x.sports?.name||"CUT Sport",date:x.starts_at,venue:x.venue,status:"Open",detail:x.teams?.name||"Open recruitment"}))
