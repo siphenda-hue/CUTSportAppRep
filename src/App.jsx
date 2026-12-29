@@ -1087,7 +1087,7 @@ function PlayerProfilePage({user,roles=[]}) {
   setSaving(false);
  }
  const cutRecords=records.filter(row=>!row.team_name||isCutSportTeamName(row.team_name));
- const externalTeamRecords=externalTeamRecords;
+ const externalTeamRecords=records.filter(row=>row.team_name&&!isCutSportTeamName(row.team_name));
  const grouped=records.reduce((acc,row)=>{const key=[row.season||"Season not recorded",row.competition_name||"Team history",row.sport_name||"Sport not recorded"].join(" · ");(acc[key]||(acc[key]=[])).push(row);return acc},{});
  const detailsText=row=>{
   const d=row.details||{};
